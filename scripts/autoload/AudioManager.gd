@@ -1,5 +1,5 @@
 extends Node
-## Offline-first audio manager controlling Master/Music/Voice/SFX buses & Malayalam voice clips.
+## v2.0 Offline-first audio manager with Master/Music/Voice/SFX buses & smooth Music Ducking under voice!
 
 var _music_player: AudioStreamPlayer
 var _voice_player: AudioStreamPlayer
@@ -8,6 +8,7 @@ var _sfx_idx: int = 0
 var _current_music: String = ""
 var _sfx_cache: Dictionary = {}
 var _voice_cache: Dictionary = {}
+var _duck_db: float = 0.0
 
 func _ready() -> void:
 	_music_player = AudioStreamPlayer.new()
@@ -26,6 +27,13 @@ func _ready() -> void:
 
 	apply_audio_settings()
 	GameState.settings_changed.connect(apply_audio_settings)
+
+func _process(delta: float) -> void:
+	# Smooth automatic music ducking (-9 dB) whenever Malayalam voice is playing!
+	var target_duck: float = -9.0 if _voice_player.playing else 0.0
+	if not is_equal_approx(_duck_db, target_duck):
+		_duck_db = lerpf(_duck_db, target_duck, 1.0 - exp(-8.0 * delta))
+		_music_player.volume_db = _duck_db
 
 func apply_audio_settings() -> void:
 	var muted: bool = bool(GameState.settings.get("muted", false))

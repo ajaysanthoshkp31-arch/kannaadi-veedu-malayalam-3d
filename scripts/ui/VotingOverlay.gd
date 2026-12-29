@@ -145,13 +145,18 @@ func _after_player_eviction_vote(player_vote_id: String) -> void:
 	detail_hdr.add_theme_color_override("font_color", UITheme.COL_TEAL)
 	_body_vb.add_child(detail_hdr)
 	var ballots: Dictionary = rec["eviction_ballots"]
+	var reasons: Dictionary = rec.get("eviction_reasons", {})
 	var lines: Array[String] = []
 	for vid in ballots.keys():
-		lines.append("%s → %s" % [ContestantRegistry.get_nickname(String(vid)), ContestantRegistry.get_nickname(String(ballots[vid]))])
+		var rtxt: String = String(reasons.get(vid, ""))
+		if rtxt != "":
+			lines.append("%s → %s (%s)" % [ContestantRegistry.get_nickname(String(vid)), ContestantRegistry.get_nickname(String(ballots[vid])), rtxt])
+		else:
+			lines.append("%s → %s" % [ContestantRegistry.get_nickname(String(vid)), ContestantRegistry.get_nickname(String(ballots[vid]))])
 	var bl := Label.new()
-	bl.text = " | ".join(lines)
+	bl.text = "\n".join(lines)
 	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bl.add_theme_font_size_override("font_size", 14)
+	bl.add_theme_font_size_override("font_size", 13)
 	_body_vb.add_child(bl)
 
 	var done_b := Button.new()

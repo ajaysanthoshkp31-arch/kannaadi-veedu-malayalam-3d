@@ -208,12 +208,40 @@ func _build_hud_and_overlays() -> void:
 	joy.moved.connect(func(v: Vector2): _player.virtual_move = v)
 	_ui_root.add_child(joy)
 
-	# BOTTOM-RIGHT CONTEXTUAL INTERACTION BUTTON
+	# BOTTOM-RIGHT DEDICATED ANDROID CONTROLS (Run, Sit/Stand, Talk/Interact)
+	var ctrl_hb := HBoxContainer.new()
+	ctrl_hb.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	ctrl_hb.offset_left = -360; ctrl_hb.offset_top = -104; ctrl_hb.offset_right = -24; ctrl_hb.offset_bottom = -42
+	ctrl_hb.add_theme_constant_override("separation", 10)
+	ctrl_hb.alignment = BoxContainer.ALIGNMENT_END
+	_ui_root.add_child(ctrl_hb)
+
+	var btn_run := Button.new()
+	btn_run.text = "ഓടൂ"
+	btn_run.toggle_mode = true
+	btn_run.custom_minimum_size = Vector2(78, 54)
+	btn_run.add_theme_font_size_override("font_size", 15)
+	btn_run.toggled.connect(func(on: bool):
+		_player.set_run(on)
+		btn_run.text = "നടക്കൂ" if on else "ഓടൂ"
+	)
+	ctrl_hb.add_child(btn_run)
+
+	var btn_sit := Button.new()
+	btn_sit.text = "ഇരിക്കൂ"
+	btn_sit.custom_minimum_size = Vector2(88, 54)
+	btn_sit.add_theme_font_size_override("font_size", 14)
+	btn_sit.pressed.connect(func():
+		var seated: bool = _player.toggle_sit()
+		btn_sit.text = "എഴുന്നേൽക്കൂ" if seated else "ഇരിക്കൂ"
+	)
+	ctrl_hb.add_child(btn_sit)
+
 	_btn_interact = Button.new()
 	_btn_interact.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_btn_interact.offset_left = -260; _btn_interact.offset_top = -112; _btn_interact.offset_right = -28; _btn_interact.offset_bottom = -42
+	_btn_interact.offset_left = -280; _btn_interact.offset_top = -170; _btn_interact.offset_right = -24; _btn_interact.offset_bottom = -114
 	_btn_interact.text = "സംസാരിക്കൂ"
-	_btn_interact.add_theme_font_size_override("font_size", 18)
+	_btn_interact.add_theme_font_size_override("font_size", 16)
 	UITheme.style_primary_button(_btn_interact)
 	_btn_interact.visible = false
 	_btn_interact.pressed.connect(_on_interact_pressed)
@@ -230,6 +258,21 @@ func _build_hud_and_overlays() -> void:
 	cam_hint.add_theme_color_override("font_outline_color", Color(0.05, 0.06, 0.10, 0.9))
 	cam_hint.add_theme_constant_override("outline_size", 5)
 	_ui_root.add_child(cam_hint)
+
+	# Live Malayalam house activity feed label (bottom-center subtle ticker)
+	var feed_lbl := Label.new()
+	feed_lbl.name = "HouseFeedLabel"
+	feed_lbl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	feed_lbl.offset_left = 230; feed_lbl.offset_right = -380; feed_lbl.offset_top = -36; feed_lbl.offset_bottom = -10
+	feed_lbl.add_theme_font_size_override("font_size", 13)
+	feed_lbl.add_theme_color_override("font_color", Color(0.98, 0.90, 0.68, 0.96))
+	feed_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.09, 0.92))
+	feed_lbl.add_theme_constant_override("outline_size", 5)
+	feed_lbl.clip_text = true
+	_ui_root.add_child(feed_lbl)
+	SeasonManager.house_event_logged.connect(func(msg: String): feed_lbl.text = "● " + msg)
+	if not SeasonManager.house_feed.is_empty():
+		feed_lbl.text = "● " + SeasonManager.house_feed[0]
 
 	# NOTIFICATION TOAST (compact upper-center-right so room signage stays clear)
 	_toast_panel = PanelContainer.new()
@@ -253,6 +296,12 @@ func _build_hud_and_overlays() -> void:
 
 	# OVERLAYS
 	_dialogue = DialogueOverlay.new()
+	_dialogue.npc_reacted.connect(func(nid: String, anim_name: String):
+		if _npcs.has(nid):
+			(_npcs[nid] as NPCController).trigger_reaction_anim(anim_name, 2.8)
+		if anim_name == "hug":
+			_player.play_action_anim("hug", 2.0)
+	)
 	_dialogue.closed.connect(func():
 		GameState.active_dialog_open = false
 		_player.set_talk_anim(false)
@@ -348,10 +397,30 @@ func _on_interact_pressed() -> void:
 		match act:
 			"eat":
 				AudioManager.play_sfx("kitchen")
+				_player.play_action_anim("eat", 2.2)
 				GameState.adjust_player_need("hunger", 35.0)
 				GameState.adjust_player_need("comfort", 10.0)
 				_show_toast("അടുക്കള", "ചൂടുള്ള ഭക്ഷണം കഴിച്ചു! വിശപ്പ് മാറി.")
+			"drink":
+				AudioManager.play_sfx("drink")
+				_player.play_action_anim("drink", 1.8)
+				GameState.adjust_player_need("energy", 15.0)
+				GameState.adjust_player_need("hunger", 8.0)
+				_show_toast("അടുക്കള", "തണുത്ത വെള്ളം കുടിച്ചു! ഉന്മേഷം ലഭിച്ചു.")
+			"clean":
+				AudioManager.play_sfx("clean")
+				_player.play_action_anim("clean", 2.2)
+				GameState.adjust_player_need("hygiene", 20.0)
+				GameState.adjust_player_need("comfort", 12.0)
+				_show_toast("വീട്ടുജോലി", "സ്വീകരണ മുറി വൃത്തിയാക്കി!")
+			"exercise":
+				AudioManager.play_sfx("exercise")
+				_player.play_action_anim("exercise", 2.6)
+				GameState.adjust_player_need("energy", -10.0)
+				GameState.adjust_player_need("stress", -20.0)
+				_show_toast("പ്രവർത്തന വേദി", "വ്യായാമം പൂർത്തിയാക്കി! സമ്മർദ്ദം കുറഞ്ഞു.")
 			"sleep":
+				_player.play_action_anim("sleep", 2.4)
 				GameState.adjust_player_need("energy", 40.0)
 				GameState.adjust_player_need("stress", -15.0)
 				_show_toast("കിടപ്പുമുറി", "നന്നായി വിശ്രമിച്ചു! ഊർജ്ജം വർദ്ധിച്ചു.")
@@ -391,11 +460,20 @@ func _trigger_current_day_event() -> void:
 			else:
 				GameState.active_dialog_open = true
 				_voting_ui.open_nomination_round()
+		"final_nomination":
+			if not SeasonManager.is_task_completed():
+				SeasonManager.mark_task_completed()
+				GameState.active_dialog_open = true
+				_task_ui.start_task(String(info.get("task_id", "house_observation")))
+			elif not SeasonManager.is_event_completed():
+				GameState.active_dialog_open = true
+				_voting_ui.open_nomination_round()
+			else:
+				_show_toast("ദിവസം 9", "അന്തിമ പോരാട്ടവും നാമനിർദ്ദേശവും പൂർത്തിയായി!")
 		"finale":
 			SaveManager.autosave()
 			get_tree().change_scene_to_file("res://scenes/main/Finale.tscn")
 		_:
-			# Open quick practice task on non-major days!
 			GameState.active_dialog_open = true
 			var fallback_t: String = ["memory_grid", "balance_endurance", "house_observation"][SeasonManager.current_day % 3]
 			_task_ui.start_task(fallback_t)
@@ -526,6 +604,7 @@ func _refresh_day_event_btn() -> void:
 	match ev_type:
 		"task": _btn_event.text = "★ ഇന്നത്തെ ചുമതല"
 		"nomination_eviction": _btn_event.text = "🗳 നാമനിർദ്ദേശം"
+		"final_nomination": _btn_event.text = "🔥 അന്തിമ പോരാട്ടം"
 		"finale": _btn_event.text = "🏆 ഗ്രാൻഡ് ഫിനാലെ"
 		_: _btn_event.text = "🎮 പരിശീലന ടാസ്ക്"
 

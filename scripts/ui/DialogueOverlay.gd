@@ -3,6 +3,7 @@ extends PanelContainer
 ## Interactive Malayalam conversation overlay with live mood, relationship meters, memory log & 10 choices.
 
 signal closed()
+signal npc_reacted(npc_id: String, anim_name: String)
 
 var _npc_id: String = ""
 var _lbl_name: Label
@@ -99,9 +100,9 @@ func _ready() -> void:
 	sub_vb.add_child(_lbl_effect)
 
 	_choices_grid = GridContainer.new()
-	_choices_grid.columns = 5
-	_choices_grid.add_theme_constant_override("h_separation", 8)
-	_choices_grid.add_theme_constant_override("v_separation", 8)
+	_choices_grid.columns = 7
+	_choices_grid.add_theme_constant_override("h_separation", 6)
+	_choices_grid.add_theme_constant_override("v_separation", 6)
 	right.add_child(_choices_grid)
 
 	for item in DialogueEngine.get_interactions():
@@ -109,11 +110,11 @@ func _ready() -> void:
 		btn.text = String(item.get("label_ml", ""))
 		btn.custom_minimum_size = Vector2(0, 44)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.add_theme_font_size_override("font_size", 14)
+		btn.add_theme_font_size_override("font_size", 12)
 		var iid: String = String(item.get("id", "chat"))
-		if iid == "insult":
+		if iid in ["insult", "confront"]:
 			UITheme.style_danger_button(btn)
-		elif iid == "alliance":
+		elif iid in ["alliance", "hug", "support"]:
 			UITheme.style_teal_button(btn)
 		btn.pressed.connect(func(): _on_choice(iid))
 		_choices_grid.add_child(btn)
@@ -151,6 +152,7 @@ func _on_choice(interaction_id: String) -> void:
 	var res: Dictionary = DialogueEngine.perform_interaction(GameState.PLAYER_ID, _npc_id, interaction_id, SeasonManager.current_day)
 	_start_typing(String(res["text_ml"]))
 	_lbl_effect.text = String(res["effect_ml"])
+	emit_signal("npc_reacted", _npc_id, String(res.get("npc_anim", "talk")))
 	_refresh_stats()
 
 func _refresh_stats() -> void:

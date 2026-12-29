@@ -141,9 +141,9 @@ func _build_ui() -> void:
 
 	# Bottom-right subtle version badge
 	var ver := Label.new()
-	ver.text = "മലയാളം എഡിഷൻ • v1.0 • ഓഫ്‌ലൈൻ റെഡി"
+	ver.text = "കണ്ണാടി വീട് v2.0 • മലയാളം എഡിഷൻ • ഓഫ്‌ലൈൻ റെഡി"
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	ver.offset_left = -360
+	ver.offset_left = -520
 	ver.offset_top = -40
 	ver.offset_right = -24
 	ver.offset_bottom = -14

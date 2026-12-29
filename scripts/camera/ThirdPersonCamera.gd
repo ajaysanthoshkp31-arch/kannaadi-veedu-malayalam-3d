@@ -1,17 +1,17 @@
 class_name ThirdPersonCamera
 extends Node3D
-## Strictly third-person SpringArm3D orbit camera with frame-rate-independent exponential smoothing.
-## NEVER switches to first-person gameplay.
+## v2.0 Strictly third-person SpringArm3D orbit camera with smooth FOV run boost & collision safety.
 
 @export var target_path: NodePath
-@export var follow_height: float = 1.62
-@export var distance: float = 4.6
+@export var follow_height: float = 1.58
+@export var distance: float = 4.4
 @export var min_pitch_deg: float = -42.0
 @export var max_pitch_deg: float = 12.0
 @export var smooth_rate: float = 11.0
 
 var yaw_deg: float = 0.0
-var pitch_deg: float = -18.0
+var pitch_deg: float = -16.0
+var _target_fov: float = 62.0
 var _spring_arm: SpringArm3D
 var _camera: Camera3D
 var _target: Node3D
@@ -39,6 +39,9 @@ func set_target(node: Node3D) -> void:
 	_target = node
 	if _target:
 		global_position = _target.global_position + Vector3(0, follow_height, 0)
+
+func set_running_feel(is_running: bool) -> void:
+	_target_fov = 68.0 if is_running else 62.0
 
 func rotate_camera(dx: float, dy: float) -> void:
 	var sens: float = float(GameState.settings.get("camera_sensitivity", 1.0)) * 0.26
@@ -69,8 +72,8 @@ func _physics_process(delta: float) -> void:
 	if _target == null:
 		return
 	var goal: Vector3 = _target.global_position + Vector3(0, follow_height, 0)
-	# Frame-rate independent exponential smoothing (never fixed lerp!)
 	var k: float = 1.0 - exp(-smooth_rate * delta)
 	global_position = global_position.lerp(goal, k)
 	rotation_degrees = Vector3(pitch_deg, yaw_deg, 0.0)
 	_spring_arm.spring_length = lerpf(_spring_arm.spring_length, distance, k)
+	_camera.fov = lerpf(_camera.fov, _target_fov, k)

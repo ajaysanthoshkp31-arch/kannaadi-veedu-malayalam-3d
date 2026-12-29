@@ -20,7 +20,11 @@ func _ready() -> void:
 		"test_player_can_be_eliminated",
 		"test_full_10_day_season_simulation",
 		"test_save_load_and_bak_recovery",
-		"test_scenes_fonts_and_3d_builders"
+		"test_scenes_fonts_and_3d_builders",
+		"test_v2_emotions_ally_defense_and_reasons",
+		"test_v2_dialogue_14_interactions_and_quiz",
+		"test_v2_audio_and_animation_states",
+		"test_v2_save_migration_v1_to_v2"
 	]
 	for t in tests:
 		var ok = call(t)
@@ -113,7 +117,7 @@ func test_malayalam_dialogue_and_callbacks() -> bool:
 	check(String(g["text_ml"]).contains("മറന്നിട്ടില്ല"), "insult memory callback appears in Malayalam greeting")
 	var r: Dictionary = DialogueEngine.perform_interaction("c01", "c02", "compliment", 2)
 	check(String(r["text_ml"]).length() > 5, "non-empty Malayalam compliment reply")
-	check(DialogueEngine.get_observation_quiz().size() == 5, "5 observation quiz questions loaded")
+	check(DialogueEngine.get_observation_quiz().size() == 10, "10 observation quiz questions loaded")
 	return true
 
 func test_npc_utility_ai_and_13_rooms() -> bool:
@@ -249,6 +253,80 @@ func test_scenes_fonts_and_3d_builders() -> bool:
 		(b["root"] as Node3D).free()
 	var h := HouseBuilder.new()
 	h.build_house()
-	check(h.interactive_stations.size() >= 6, "house has >= 6 interactive stations")
+	check(h.interactive_stations.size() >= 10, "house v2 has >= 10 interactive stations")
 	h.free()
+	return true
+
+func test_v2_emotions_ally_defense_and_reasons() -> bool:
+	GameState.reset_new_season()
+	# Form alliance between c02 and c10 (high loyalty caring)
+	RelationshipSystem.apply_event("c02", "c10", "help", 1, true)
+	RelationshipSystem.apply_event("c02", "c10", "help", 1, true)
+	var allied := RelationshipSystem.form_alliance("c02", "c10", 1)
+	check(allied, "c02-c10 alliance created")
+	# Player insults c02 -> c02 feels angry/hurt AND ally c10 records attacked_ally memory!
+	RelationshipSystem.apply_event("c01", "c02", "insult", 2, true)
+	check(RelationshipSystem.get_emotion("c02") in ["angry", "hurt"], "emotion updated after insult")
+	check(MemorySystem.has_event_about("c10", "c01", "attacked_ally"), "loyal ally remembers attack on friend")
+	var reason := RelationshipSystem.explain_nomination_reason_ml("c02", "c01")
+	check(reason.length() > 5, "transparent Malayalam nomination reason generated")
+	# Voting records include eviction_reasons
+	var active := GameState.get_active_ids()
+	var nom := VotingEngine.compute_all_nominations("c03", active, 3)
+	check(nom["reasons"].size() == active.size(), "every nomination ballot has a reason")
+	var noms: Array[String] = []
+	for n in nom["nominees"]: noms.append(String(n))
+	var ev := VotingEngine.resolve_eviction_round(4, "c03", active, noms, nom, false)
+	check(ev["eviction_reasons"].size() == ev["eviction_ballots"].size(), "every eviction ballot has a reason")
+	return true
+
+func test_v2_dialogue_14_interactions_and_quiz() -> bool:
+	GameState.reset_new_season()
+	check(DialogueEngine.get_interactions().size() == 14, "14 dialogue interactions loaded")
+	var g1 := String(DialogueEngine.get_greeting("c05", "c01")["text_ml"])
+	var g2 := String(DialogueEngine.get_greeting("c05", "c01")["text_ml"])
+	check(g1 != g2, "anti-repetition avoids identical back-to-back greeting")
+	var r_sup := DialogueEngine.perform_interaction("c01", "c02", "support", 2)
+	check(String(r_sup["text_ml"]).length() > 5, "support interaction works")
+	var r_sec := DialogueEngine.perform_interaction("c01", "c04", "secret", 2)
+	check(String(r_sec["text_ml"]).length() > 5, "secret interaction works")
+	var r_con := DialogueEngine.perform_interaction("c01", "c03", "confront", 2)
+	check(String(r_con["npc_anim"]) == "argue", "confront triggers argue anim")
+	return true
+
+func test_v2_audio_and_animation_states() -> bool:
+	var voice_files := ["host_day9", "host_tiebreak", "react_laugh_m", "react_laugh_f", "react_cry_m", "react_cry_f", "react_hug_m", "react_hug_f", "react_secret_m", "react_secret_f", "react_confront_m", "react_confront_f", "react_support_m", "react_support_f"]
+	for v in voice_files:
+		check(ResourceLoader.exists("res://assets/audio/voice/%s.ogg" % v), "v2 voice exists: " + v)
+	var sfx_files := ["drink", "clean", "exercise", "sit", "laugh", "sigh", "hug", "gasp"]
+	for s in sfx_files:
+		check(ResourceLoader.exists("res://assets/audio/sfx/%s.wav" % s), "v2 sfx exists: " + s)
+	var b := HumanoidBuilder.build(ContestantRegistry.get_contestant("c01"), true)
+	var anim: HumanoidAnimator = b["animator"]
+	for st in ["idle", "walk", "run", "sit", "sleep", "eat", "drink", "talk", "laugh", "cry", "argue", "hug", "wave", "celebrate", "sad", "exercise", "clean"]:
+		anim.set_state(st, 1.0)
+		check(anim.get_state() == st, "anim state accepted: " + st)
+	(b["root"] as Node3D).free()
+	return true
+
+func test_v2_save_migration_v1_to_v2() -> bool:
+	GameState.reset_new_season()
+	var v1_payload := {
+		"version": 1,
+		"game_state": GameState.to_dict(),
+		"contestants": ContestantRegistry.to_dict(),
+		"memory": MemorySystem.to_dict(),
+		"relationships": {"matrix": RelationshipSystem.to_dict()["matrix"], "alliances": [], "promises": []},
+		"season": {"current_day": 3, "current_hour": 14, "current_minute": 0, "event_done_for_day": {}, "bg_tick_counter": 2},
+		"voting": VotingEngine.to_dict(),
+		"tasks": TaskEngine.to_dict()
+	}
+	var p := "user://saves/save_mig_test.json"
+	var f := FileAccess.open(p, FileAccess.WRITE)
+	f.store_string(JSON.stringify(v1_payload)); f.close()
+	GameState.reset_new_season()
+	var ok := SaveManager.load_game("mig_test")
+	check(ok, "v1 save migrates cleanly to v2")
+	check(SeasonManager.current_day == 3, "migrated save preserves day 3")
+	SaveManager.delete_save("mig_test")
 	return true

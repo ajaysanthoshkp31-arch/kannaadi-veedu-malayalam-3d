@@ -236,6 +236,17 @@ func _build_ui() -> void:
 	vb.add_child(_option_row("മുടി സ്റ്റൈൽ:", HAIR_STYLES, "hair_style"))
 	# Clothing option button
 	vb.add_child(_option_row("വസ്ത്രം:", CLOTHING_STYLES, "clothing_style"))
+	# Facial Hair selector (v2.0)
+	vb.add_child(_option_row("മുഖരോമം:", [["none", "ഒന്നുമില്ല"], ["stubble", "സ്റ്റബിൾ"], ["mustache", "മീശ"], ["beard", "താടി"], ["goatee", "ഗോട്ടി"]], "facial_hair"))
+	# Live pose preview (v2.0)
+	var pose_row := HBoxContainer.new()
+	var pol := Label.new(); pol.text = "പോസ്:"; pol.custom_minimum_size = Vector2(120, 0); pose_row.add_child(pol)
+	for pp in [["idle", "നിൽക്കുക"], ["talk", "സംസാരിക്കുക"], ["laugh", "ചിരി"], ["celebrate", "സന്തോഷം"]]:
+		var pb := Button.new(); pb.text = pp[1]; pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var pv: String = pp[0]
+		pb.pressed.connect(func(): if _preview_anim: _preview_anim.set_state(pv, 0.0))
+		pose_row.add_child(pb)
+	vb.add_child(pose_row)
 
 	# Personality archetype selector
 	var pr_row := HBoxContainer.new()
