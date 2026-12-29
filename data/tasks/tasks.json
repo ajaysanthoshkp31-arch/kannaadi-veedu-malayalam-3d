@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "memory_grid",
+      "title_ml": "ഓർമ്മ പരീക്ഷ",
+      "subtitle_ml": "ദൃശ്യ ശ്രേണി കൃത്യമായി ഓർത്തെടുക്കുക",
+      "description_ml": "തിളങ്ങുന്ന നിറങ്ങളുടെ ക്രമം ശ്രദ്ധയോടെ കാണുക, അതേ ക്രമത്തിൽ വീണ്ടും അമർത്തുക. 3 ഘട്ടങ്ങളുണ്ട്!",
+      "skill_weights": { "memory": 0.45, "intelligence": 0.25, "observation": 0.20, "problem_solving": 0.10 },
+      "reward_respect": 12,
+      "reward_jealousy": 8
+    },
+    {
+      "id": "balance_endurance",
+      "title_ml": "തുലന പോരാട്ടം",
+      "subtitle_ml": "സൂചി പച്ച മേഖലയിൽ പിടിച്ചുനിർത്തുക",
+      "description_ml": "കാറ്റ് വീശുമ്പോഴും ബട്ടണുകൾ ഉപയോഗിച്ച് തുലന സൂചി നടുവിലെ പച്ച മേഖലയിൽ 15 സെക്കൻഡ് പിടിച്ചുനിർത്തുക!",
+      "skill_weights": { "coordination": 0.40, "stamina": 0.30, "strength": 0.20, "observation": 0.10 },
+      "reward_respect": 14,
+      "reward_jealousy": 9
+    },
+    {
+      "id": "house_observation",
+      "title_ml": "സൂക്ഷ്മത പരീക്ഷ",
+      "subtitle_ml": "വീടിനെക്കുറിച്ചുള്ള ചോദ്യങ്ങൾക്ക് ഉത്തരം നൽകുക",
+      "description_ml": "ഈ കണ്ണാടി വീട്ടിലെ മുറികൾ, നിയമങ്ങൾ, മത്സരാർത്ഥികൾ എന്നിവയെക്കുറിച്ചുള്ള 5 ചോദ്യങ്ങൾക്ക് വേഗം ഉത്തരം നൽകുക!",
+      "skill_weights": { "observation": 0.40, "memory": 0.25, "intelligence": 0.20, "strategy": 0.15 },
+      "reward_respect": 15,
+      "reward_jealousy": 10
+    }
+  ]
+}

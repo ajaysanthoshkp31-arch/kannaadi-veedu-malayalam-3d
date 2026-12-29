@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "total_days": 10,
+  "hours_per_day": { "start": 7, "end": 23 },
+  "seconds_per_game_hour": 30.0,
+  "schedule": {
+    "1": { "title_ml": "സ്വാഗത ദിനം", "phase_ml": "പരിചയപ്പെടലും വീട് കാണലും", "event_type": "intro" },
+    "2": { "title_ml": "സൗഹൃദ ദിനം", "phase_ml": "ആദ്യ കൂട്ടായ പ്രവർത്തനം", "event_type": "activity" },
+    "3": { "title_ml": "ആദ്യ പോരാട്ടം", "phase_ml": "ഓർമ്മ പരീക്ഷ ചുമതല", "event_type": "task", "task_id": "memory_grid" },
+    "4": { "title_ml": "ആദ്യ നാമനിർദ്ദേശം", "phase_ml": "നാമനിർദ്ദേശവും പുറത്താക്കലും", "event_type": "nomination_eviction", "nominees_count": 3 },
+    "5": { "title_ml": "സഖ്യങ്ങളുടെ ദിനം", "phase_ml": "പുതിയ സഖ്യങ്ങളും തന്ത്രങ്ങളും", "event_type": "alliance" },
+    "6": { "title_ml": "രണ്ടാം പോരാട്ടം", "phase_ml": "തുലന പോരാട്ട ചുമതല", "event_type": "task", "task_id": "balance_endurance" },
+    "7": { "title_ml": "രണ്ടാം നാമനിർദ്ദേശം", "phase_ml": "നാമനിർദ്ദേശവും പുറത്താക്കലും", "event_type": "nomination_eviction", "nominees_count": 3 },
+    "8": { "title_ml": "നിരീക്ഷണ പരീക്ഷ", "phase_ml": "സൂക്ഷ്മത പരീക്ഷ ചുമതല", "event_type": "task", "task_id": "house_observation" },
+    "9": { "title_ml": "അന്തിമ നാമനിർദ്ദേശം", "phase_ml": "ഫൈനലിസ്റ്റുകളെ തിരഞ്ഞെടുക്കുന്നു", "event_type": "nomination_eviction", "nominees_count": 3 },
+    "10": { "title_ml": "ഗ്രാൻഡ് ഫിനാലെ", "phase_ml": "അന്തിമ വോട്ടെടുപ്പും വിജയി പ്രഖ്യാപനവും", "event_type": "finale" }
+  }
+}

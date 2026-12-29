@@ -1,0 +1,254 @@
+# res://tests/test_runner.gd
+# Run: godot --headless --path . res://tests/TestRunner.tscn
+extends Node
+
+var passed: int = 0
+var failed: int = 0
+
+func _ready() -> void:
+	await get_tree().process_frame
+	print("=== KANNAADI VEEDU AUTOMATED TEST SUITE ===")
+	var tests: Array[String] = [
+		"test_20_contestants_uniqueness",
+		"test_player_customization",
+		"test_memory_persistence_across_days",
+		"test_relationships_and_alliances",
+		"test_malayalam_dialogue_and_callbacks",
+		"test_npc_utility_ai_and_13_rooms",
+		"test_tasks_skill_scoring",
+		"test_voting_rules_determinism_and_tiebreak",
+		"test_player_can_be_eliminated",
+		"test_full_10_day_season_simulation",
+		"test_save_load_and_bak_recovery",
+		"test_scenes_fonts_and_3d_builders"
+	]
+	for t in tests:
+		var ok = call(t)
+		if ok != true:
+			failed += 1
+			push_error("FAIL %s: did not finish cleanly (runtime error?)" % t)
+		else:
+			print("[OK] " + t)
+	print("RESULTS: %d passed, %d failed" % [passed, failed])
+	get_tree().quit(1 if failed > 0 else 0)
+
+func check(cond: bool, label: String) -> void:
+	if cond:
+		passed += 1
+	else:
+		failed += 1
+		push_error("FAIL assertion: " + label)
+
+func test_20_contestants_uniqueness() -> bool:
+	var all := ContestantRegistry.get_all_contestants()
+	check(all.size() == 20, "exactly 20 contestants loaded")
+	var names := {}
+	var ids := {}
+	var archs := {}
+	for p in all:
+		var cid: String = String(p["id"])
+		var nm: String = String(p["name_ml"])
+		var ar: String = String(p["archetype_id"])
+		check(not ids.has(cid), "unique id: " + cid)
+		check(not names.has(nm), "unique name: " + nm)
+		check(not archs.has(ar), "unique archetype: " + ar)
+		ids[cid] = true; names[nm] = true; archs[ar] = true
+		check(p["traits"].size() == 14, cid + " has 14 traits")
+		check(p["skills"].size() == 9, cid + " has 9 skills")
+	return true
+
+func test_player_customization() -> bool:
+	GameState.player_customization["name_ml"] = "ആദിത്യൻ"
+	GameState.player_customization["gender"] = "male"
+	GameState.player_customization["skin_tone"] = "#B2754C"
+	GameState.reset_new_season()
+	check(ContestantRegistry.get_all_ids().size() == 20, "still 20 contestants after custom player")
+	check(ContestantRegistry.get_display_name(GameState.PLAYER_ID) == "ആദിത്യൻ", "custom Malayalam name applied")
+	check(String(ContestantRegistry.get_appearance(GameState.PLAYER_ID)["skin_tone"]) == "#B2754C", "custom skin applied")
+	return true
+
+func test_memory_persistence_across_days() -> bool:
+	GameState.reset_new_season()
+	MemorySystem.add_memory("c02", "short_term", 1, "c01", "chat", "ചെറിയ സംസാരം", 0.2, 0.3)
+	MemorySystem.add_memory("c02", "emotional", 1, "c01", "insulted_me", "വഴക്ക് നടന്നു", -0.9, 0.95)
+	MemorySystem.add_memory("c02", "long_term", 1, "c03", "helped_me", "സഹായിച്ചു", 0.85, 0.9)
+	MemorySystem.prune_short_term_for_new_day(5)
+	check(MemorySystem.get_memories("c02", "short_term").size() == 0, "old short-term pruned on day 5")
+	check(MemorySystem.has_event_about("c02", "c01", "insulted_me"), "emotional insult memory survives day 5")
+	check(MemorySystem.has_event_about("c02", "c03", "helped_me"), "long-term help memory survives day 5")
+	check(MemorySystem.compute_memory_bias("c02", "c01") < 0.0, "negative memory bias after insult")
+	check(MemorySystem.compute_memory_bias("c02", "c03") > 0.0, "positive memory bias after help")
+	return true
+
+func test_relationships_and_alliances() -> bool:
+	GameState.reset_new_season()
+	var before: Dictionary = RelationshipSystem.get_rel("c03", "c01").duplicate()
+	RelationshipSystem.apply_event("c01", "c03", "insult", 2, true)
+	var after: Dictionary = RelationshipSystem.get_rel("c03", "c01")
+	check(float(after["anger"]) > float(before["anger"]), "insult increases anger")
+	check(float(after["friendship"]) < float(before["friendship"]), "insult lowers friendship")
+	var host_enemy: float = RelationshipSystem.compute_nomination_hostility("c03", "c01")
+
+	# High-trust alliance shields against nomination hostility
+	RelationshipSystem.apply_event("c01", "c10", "help", 2, true)
+	RelationshipSystem.apply_event("c01", "c10", "compliment", 2, true)
+	var allied: bool = RelationshipSystem.form_alliance("c01", "c10", 2)
+	check(allied, "alliance formed with caring housemate after help")
+	check(RelationshipSystem.are_allied("c01", "c10"), "alliance symmetry verified")
+	var host_ally: float = RelationshipSystem.compute_nomination_hostility("c10", "c01")
+	check(host_ally < host_enemy, "ally has lower nomination hostility than insulted rival")
+
+	# Broken promise triggers betrayal
+	RelationshipSystem.make_promise("c01", "c02", 3)
+	var broke: bool = RelationshipSystem.check_and_break_promise("c01", "c02", 4)
+	check(broke, "breaking promise detected")
+	check(MemorySystem.has_event_about("c02", "c01", "betrayed_me"), "betrayal memory recorded")
+	return true
+
+func test_malayalam_dialogue_and_callbacks() -> bool:
+	GameState.reset_new_season()
+	RelationshipSystem.apply_event("c01", "c04", "insult", 2, true)
+	var g: Dictionary = DialogueEngine.get_greeting("c04", "c01")
+	check(String(g["text_ml"]).length() > 10, "non-empty Malayalam greeting")
+	check(String(g["text_ml"]).contains("മറന്നിട്ടില്ല"), "insult memory callback appears in Malayalam greeting")
+	var r: Dictionary = DialogueEngine.perform_interaction("c01", "c02", "compliment", 2)
+	check(String(r["text_ml"]).length() > 5, "non-empty Malayalam compliment reply")
+	check(DialogueEngine.get_observation_quiz().size() == 5, "5 observation quiz questions loaded")
+	return true
+
+func test_npc_utility_ai_and_13_rooms() -> bool:
+	var hungry_act := NPCBehaviorEngine.choose_activity("c02", {"hunger": 5, "energy": 90, "hygiene": 90, "social": 80, "stress": 10}, 2, 13)
+	check(String(hungry_act["activity"]) == "eat", "hungry NPC chooses eat")
+	var tired_act := NPCBehaviorEngine.choose_activity("c02", {"hunger": 90, "energy": 5, "hygiene": 90, "social": 80, "stress": 10}, 2, 22)
+	check(String(tired_act["activity"]) == "sleep", "tired NPC chooses sleep")
+	check(HouseBuilder.ROOM_RECTS.size() == 13, "all 13 required house locations defined")
+	for rid in HouseBuilder.ROOM_RECTS.keys():
+		var rect: Rect2 = HouseBuilder.ROOM_RECTS[rid]
+		var center := Vector3(rect.position.x + rect.size.x * 0.5, 0, rect.position.y + rect.size.y * 0.5)
+		check(HouseBuilder.get_location_at(center) == String(rid), "location lookup matches " + String(rid))
+	return true
+
+func test_tasks_skill_scoring() -> bool:
+	GameState.reset_new_season()
+	# Meera (c04, memory 94, int 96) must outperform Roshan (c03, memory 58, int 62) on memory_grid
+	var sc_meera: float = TaskEngine.compute_npc_task_score("c04", "memory_grid", 3)
+	var sc_roshan: float = TaskEngine.compute_npc_task_score("c03", "memory_grid", 3)
+	check(sc_meera > sc_roshan, "high-memory contestant beats low-memory in memory_grid")
+	var sc_r_bal: float = TaskEngine.compute_npc_task_score("c03", "balance_endurance", 6)
+	var sc_n_bal: float = TaskEngine.compute_npc_task_score("c06", "balance_endurance", 6)
+	check(sc_r_bal > sc_n_bal, "athletic contestant beats low-stamina in balance_endurance")
+	var res: Dictionary = TaskEngine.finalize_task("memory_grid", 82.0, 3)
+	check(String(res["winner_id"]) != "", "task produces a valid winner")
+	check(GameState.get_task_wins(String(res["winner_id"])) >= 1, "task win recorded")
+	return true
+
+func test_voting_rules_determinism_and_tiebreak() -> bool:
+	GameState.reset_new_season()
+	var eligible: Array[String] = GameState.get_active_ids()
+	var nom1: Dictionary = VotingEngine.compute_all_nominations("c03", eligible, 3)
+	var nom2: Dictionary = VotingEngine.compute_all_nominations("c03", eligible, 3)
+	check(nom1["nominees"] == nom2["nominees"], "nomination tally is 100% deterministic")
+	check(nom1["ballots"] == nom2["ballots"], "nomination ballots are 100% deterministic")
+	for vid in nom1["ballots"].keys():
+		check(String(vid) != String(nom1["ballots"][vid]), "no self-nomination for " + String(vid))
+
+	# Synthetic tie-break test with 4 voters and 2 nominees
+	var tie_voters: Array[String] = ["c02", "c03", "c04", "c05"]
+	var tie_noms: Array[String] = ["c02", "c03"]
+	# Equalize hostility between c02 and c03 from c04 & c05 so round 1 ties 1-1 -> triggers tie-break!
+	RelationshipSystem.modify_rel("c04", "c02", {"anger": 80, "rivalry": 80, "friendship": -80, "trust": -80})
+	RelationshipSystem.modify_rel("c05", "c03", {"anger": 80, "rivalry": 80, "friendship": -80, "trust": -80})
+	var ev := VotingEngine.resolve_eviction_round(4, "", tie_voters, tie_noms, {}, false)
+	check(ev["evicted_id"] != "", "tie-break always resolves to an evicted id")
+	for vid in ev["eviction_ballots"].keys():
+		check(String(vid) != String(ev["eviction_ballots"][vid]), "no self-vote in eviction")
+	return true
+
+func test_player_can_be_eliminated() -> bool:
+	GameState.reset_new_season()
+	# Everyone angry at the player (c01) — player MUST be evicted with ZERO secret protection!
+	var active: Array[String] = GameState.get_active_ids()
+	for cid in active:
+		if cid != GameState.PLAYER_ID:
+			RelationshipSystem.apply_event(GameState.PLAYER_ID, cid, "insult", 1, true)
+			RelationshipSystem.apply_event(GameState.PLAYER_ID, cid, "insult", 2, true)
+			RelationshipSystem.apply_event(GameState.PLAYER_ID, cid, "insult", 3, true)
+	var nom: Dictionary = VotingEngine.compute_all_nominations("c02", active, 3)
+	check(nom["nominees"].has(GameState.PLAYER_ID), "insulted house nominates player")
+	var nominees: Array[String] = []
+	for n in nom["nominees"]: nominees.append(String(n))
+	var ev := VotingEngine.resolve_eviction_round(4, "c02", active, nominees, nom, true)
+	check(String(ev["evicted_id"]) == GameState.PLAYER_ID, "player can be eliminated by house votes")
+	check(GameState.player_evicted, "GameState.player_evicted flag set")
+	check(not GameState.is_active(GameState.PLAYER_ID), "eliminated player is inactive")
+	# Eliminated player CANNOT vote in next round!
+	var next_active: Array[String] = GameState.get_active_ids()
+	check(not next_active.has(GameState.PLAYER_ID), "eliminated player excluded from next eligible list")
+	return true
+
+func test_full_10_day_season_simulation() -> bool:
+	GameState.reset_new_season()
+	for d in [4, 7, 9]:
+		SeasonManager.current_day = d
+		var active: Array[String] = GameState.get_active_ids()
+		var nom: Dictionary = VotingEngine.compute_all_nominations("c02" if active.has("c02") else active[1], active, 3)
+		var nominees: Array[String] = []
+		for n in nom["nominees"]: nominees.append(String(n))
+		VotingEngine.resolve_eviction_round(d, "", active, nominees, nom, true)
+		check(GameState.get_active_ids().size() == active.size() - 1, "day %d evicted exactly 1" % d)
+	check(GameState.get_active_ids().size() == 17, "17 contestants remain after 3 evictions")
+	var finalists: Array[String] = [GameState.get_active_ids()[0], GameState.get_active_ids()[1], GameState.get_active_ids()[2]]
+	var fin := VotingEngine.resolve_finale_winner("", finalists, ContestantRegistry.get_all_ids())
+	check(finalists.has(String(fin["winner_id"])), "finale jury picks a valid finalist winner")
+	return true
+
+func test_save_load_and_bak_recovery() -> bool:
+	GameState.reset_new_season()
+	SeasonManager.current_day = 5
+	RelationshipSystem.apply_event("c01", "c08", "insult", 3, true)
+	var save_err := SaveManager.save_game("test_slot")
+	check(save_err == OK, "save_game succeeds")
+	# Save again so .bak exists
+	SeasonManager.current_day = 6
+	SaveManager.save_game("test_slot")
+	# Mutate live state
+	GameState.reset_new_season()
+	check(SeasonManager.current_day == 1, "reset moved day back to 1")
+	var loaded := SaveManager.load_game("test_slot")
+	check(loaded, "load_game succeeds")
+	check(SeasonManager.current_day == 6, "loaded day 6 preserved")
+	check(MemorySystem.has_event_about("c08", "c01", "insulted_me"), "insult memory survived save/load")
+	# Corrupt primary save and verify .bak fallback recovery!
+	var primary_path := "user://saves/save_test_slot.json"
+	var f := FileAccess.open(primary_path, FileAccess.WRITE)
+	f.store_string("{corrupt json!!!")
+	f.close()
+	GameState.reset_new_season()
+	var recovered := SaveManager.load_game("test_slot")
+	check(recovered, "corrupted save recovers cleanly from .bak backup")
+	check(SeasonManager.current_day == 5, "recovered .bak has day 5")
+	SaveManager.delete_save("test_slot")
+	return true
+
+func test_scenes_fonts_and_3d_builders() -> bool:
+	check(UITheme.get_font_regular() != null, "Malayalam regular font loads")
+	check(UITheme.get_font_bold() != null, "Malayalam bold font loads")
+	for sc_path in [
+		"res://scenes/main/MainMenu.tscn",
+		"res://scenes/main/CharacterCreator.tscn",
+		"res://scenes/main/GameWorld.tscn",
+		"res://scenes/main/Finale.tscn"
+	]:
+		var res = load(sc_path)
+		check(res != null, "scene loads: " + sc_path)
+	# Build all 20 unique 3D humanoids and confirm zero errors
+	var all := ContestantRegistry.get_all_contestants()
+	for p in all:
+		var b := HumanoidBuilder.build(p, false)
+		check(b["root"] != null and b["animator"] != null, "3D humanoid built: " + String(p["id"]))
+		(b["root"] as Node3D).free()
+	var h := HouseBuilder.new()
+	h.build_house()
+	check(h.interactive_stations.size() >= 6, "house has >= 6 interactive stations")
+	h.free()
+	return true

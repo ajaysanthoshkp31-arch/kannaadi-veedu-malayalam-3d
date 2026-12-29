@@ -1,0 +1,18 @@
+# Godot 4 cache & local editor files
+.godot/
+.nomedia
+*.tmp
+*.bak
+
+# Exported binaries (distributed via GitHub Releases!)
+build/
+
+# Keystores / secrets (never commit!)
+*.keystore
+*.jks
+export_credentials.cfg
+
+# Temporary captures & OS files
+tests/shots/*.avi
+.DS_Store
+Thumbs.db
