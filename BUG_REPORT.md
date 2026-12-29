@@ -1,14 +1,18 @@
-# Bug Report — കണ്ണാടി വീട് v2.0.0
+# Bug Report — കണ്ണാടി വീട് v3.0.0
 
 | ID | Severity | Subsystem | Description | Cause | Fix | Verified |
 |---|---|---|---|---|---|---|
 | KV-001..009 | Low–Crit | v1.0.0 | Parse errors, `SphereMesh.height`, camera facing, boxy hair, toast overlap | See v1.0 audit | Fixed in v1.0.0 | Fixed & Verified |
-| KV-201 | **Critical (Visual)** | `HumanoidBuilder.gd` v2.0 | Lofted `SurfaceTool` torsos/limbs rendered inside-out (dark chests, lit inner walls) | Clockwise triangle winding on side walls and caps | Reversed triangle winding order in `_loft_mesh()` | Fixed & Visually Verified (`*_v2b.png`) |
-| KV-202 | Low (Visual) | `MainMenu.gd` v2.0 | Bottom-right `v2.0` version label slightly clipped on right edge | `offset_left = -360` too narrow for new text | Widened to `offset_left = -520` | Fixed & Visually Verified (`MainMenu_v2b.png`) |
-| KV-203 | Low (Visual) | `HouseBuilder.gd` v2.0 | Ornate rug appeared slightly bright under warm key light | High albedo brightness + roughness 0.96 | Adjusted `_mat_rug.albedo_color = Color(0.82, 0.78, 0.74)`, `roughness = 0.98` | Fixed & Visually Verified (`GameWorld_v2b.png`) |
-| KV-204 | Low (Test) | `tests/test_runner.gd` | Assertion failed expecting `5` observation quiz questions | v2.0 expanded quiz bank to `10` questions | Updated assertion to `== 10` | Fixed & Verified (`263/263 passed`) |
+| KV-201..204 | Low–Crit | v2.0.0 | `_loft_mesh` winding, MainMenu badge width, rug tint, quiz test count | See v2.0 log | Fixed in v2.0.0 | Fixed & Verified |
+| KV-210 | **Medium (Visual)** | `HouseBuilder.gd` v2.1 | Coffee table props sunk 9 cm, oversized sofas, floating ceiling lamp, dining chairs facing outward, floating kitchen upper cabinet, confession ring overlapping label | Estimated heights vs real glTF AABBs | Measured exact AABBs via Godot script; grounded all props precisely, rescaled sofas/plants/tables, flipped dining chairs 180°, mounted kitchen cabinet on west wall, added brass diya pedestals, separated confession ring/sign | Fixed & Visually Verified (`*_v21c.png`, `Demo_*.png`) |
+| KV-301 | **Critical (Visual)** | `HumanoidBuilder.gd` v3.0 | 6 avatars (`aisha`, `sophia`, `james`, `kenji`, `daniel`, `marcus`) showed floating heads & shoes with invisible bodies | Those native suit avatars store their suit as `Outfit_original` without an `Outfit_formal` mesh node | Added automatic fallback `outfit_mode = "original"` when `Outfit_formal` does not exist in the GLB | Fixed & Visually Verified (`MainMenu_v3b.png`, `Demo_D_Sofa_Sitting_b.png`, `Demo_G_All_20_Contestants_b.png`) |
+| KV-302 | **Critical (Animation)** | `RealisticSkeletonModifier.gd` v3.0 | Procedural bone overrides (`sit`, `eat`, `sleep`, `hug`, `sad`, `cry`, eye tracking, foot grounding) silently returned `-1` | Godot 4.7 glTF importer sanitizes bone names (`mixamorig:Hips` → `mixamorig_Hips`) | Added `_find_b()` checking both `mixamorig_` and `mixamorig:` AND converted rotations to skeleton-space axis math (`_rot_skel`) | Fixed & Visually Verified (`Demo_D_Sofa_Sitting_b.png`, `Demo_E_Eating_Food_b.png`, `Demo_F_Anger_Sadness_b.png`) |
+| KV-303 | Medium (Parse) | `AudioManager.gd` v3.0 | Duplicate `is_voice_playing()` function declaration broke autoload compilation | Method already existed later in file | Removed duplicate declaration; kept `get_voice_energy()` | Fixed & Verified (`399/399 passed`) |
+| KV-304 | Low (UI) | `CharacterCreator.gd` v3.0 | Right-side 5-button Malayalam rows clipped slightly on right edge; preview slightly close to panel | Panel width `665 px` + wide button text + preview X `-1.35` | Widened panel to `712 px`, disabled horizontal scroll, compacted button font/spacing, shifted preview X to `-1.68` | Fixed & Visually Verified (`CharacterCreator_v3c.png`) |
+| KV-305 | Low (Content) | `contestants.json` v3.0 | Rocketbox prebuilt MIT GLB pack has 8 unique female + 12 unique male avatars vs original 10F/10M list | Raw FBX avatars require Blender 4.2+ conversion | Updated `c17` and `c19` cleanly to unique male profiles (`കാർത്തിക് ഉണ്ണി`, `ഗൗതം ശങ്കർ`) so ALL 20 contestants have 100% unique faces & gender-matched voices | Verified (`399/399 passed`, `Demo_G_All_20_Contestants_b.png`) |
 
 ## Known Non-Critical Notes
-- Godot software OpenGL3 exit emits `2–4 resources still in use` from cached static `UITheme` font variations (normal static cache behavior; zero gameplay leak).
-- Real mid-range Android GPU FPS benchmarking (30–60 FPS target) must be measured on physical hardware; VM software OpenGL3 cannot represent mobile GPU timing.
-- Offline Malayalam voice uses `espeak-ng` (`dra/ml`) with `ffmpeg` warm broadcast EQ; studio recordings or neural TTS can replace clips later for higher naturalness.
+- Physical mid-range Android GPU FPS (30–60 FPS target) must be measured on real Android hardware; VM uses software `llvmpipe` OpenGL3.
+- Godot dummy renderer emits harmless `material_get_instance_shader_parameters` warnings during headless `--headless` unit tests on duplicated GLB materials (zero warnings in OpenGL3 rendering!).
+- Offline Malayalam voice uses `espeak-ng` (`dra/ml`) with warm broadcast EQ; studio voice recordings can be swapped in anytime.
+- Traditional Kerala clothing meshes (saree/mundu) and an older South Asian grandmother model are future enhancements via `MPFB2` + Blender 4.2+.

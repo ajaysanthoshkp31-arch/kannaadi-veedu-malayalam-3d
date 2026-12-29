@@ -50,9 +50,14 @@ func set_talking_to_player(active: bool, face_pos: Vector3 = Vector3.ZERO) -> vo
 		if vroot:
 			var d: Vector3 = face_pos - global_position
 			vroot.rotation.y = atan2(-d.x, -d.z)
-		if animator: animator.set_state("talk", 0.0)
+		if animator:
+			animator.set_state("talk", 0.0)
+			animator.set_look_target(face_pos + Vector3(0, 1.56, 0), true)
 	else:
 		_override_anim = ""
+		if animator:
+			animator.set_look_target(Vector3.ZERO, false)
+			animator.set_speech_text("", false)
 
 func trigger_reaction_anim(anim_name: String, dur: float = 2.6) -> void:
 	_override_anim = anim_name

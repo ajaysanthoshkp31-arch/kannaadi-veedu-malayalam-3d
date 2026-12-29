@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cpuhwqfsurvuv"
+
+[deps]
+
+files=["res://assets/licenses/ASSET_MANIFEST.category.translation", "res://assets/licenses/ASSET_MANIFEST.source.translation", "res://assets/licenses/ASSET_MANIFEST.download.translation", "res://assets/licenses/ASSET_MANIFEST.license.translation", "res://assets/licenses/ASSET_MANIFEST.commercial.translation", "res://assets/licenses/ASSET_MANIFEST.attribution.translation", "res://assets/licenses/ASSET_MANIFEST.license.translation", "res://assets/licenses/ASSET_MANIFEST.format.translation", "res://assets/licenses/ASSET_MANIFEST.file.translation", "res://assets/licenses/ASSET_MANIFEST.downloaded.translation", "res://assets/licenses/ASSET_MANIFEST.godot.translation", "res://assets/licenses/ASSET_MANIFEST.runtime.translation", "res://assets/licenses/ASSET_MANIFEST.notes.translation"]
+
+source_file="res://assets/licenses/ASSET_MANIFEST.csv"
+dest_files=["res://assets/licenses/ASSET_MANIFEST.category.translation", "res://assets/licenses/ASSET_MANIFEST.source.translation", "res://assets/licenses/ASSET_MANIFEST.download.translation", "res://assets/licenses/ASSET_MANIFEST.license.translation", "res://assets/licenses/ASSET_MANIFEST.commercial.translation", "res://assets/licenses/ASSET_MANIFEST.attribution.translation", "res://assets/licenses/ASSET_MANIFEST.license.translation", "res://assets/licenses/ASSET_MANIFEST.format.translation", "res://assets/licenses/ASSET_MANIFEST.file.translation", "res://assets/licenses/ASSET_MANIFEST.downloaded.translation", "res://assets/licenses/ASSET_MANIFEST.godot.translation", "res://assets/licenses/ASSET_MANIFEST.runtime.translation", "res://assets/licenses/ASSET_MANIFEST.notes.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

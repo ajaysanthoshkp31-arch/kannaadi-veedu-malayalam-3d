@@ -24,7 +24,8 @@ func _ready() -> void:
 		"test_v2_emotions_ally_defense_and_reasons",
 		"test_v2_dialogue_14_interactions_and_quiz",
 		"test_v2_audio_and_animation_states",
-		"test_v2_save_migration_v1_to_v2"
+		"test_v2_save_migration_v1_to_v2",
+		"test_v3_realistic_human_avatars"
 	]
 	for t in tests:
 		var ok = call(t)
@@ -253,7 +254,9 @@ func test_scenes_fonts_and_3d_builders() -> bool:
 		(b["root"] as Node3D).free()
 	var h := HouseBuilder.new()
 	h.build_house()
-	check(h.interactive_stations.size() >= 10, "house v2 has >= 10 interactive stations")
+	check(h.interactive_stations.size() >= 10, "house v2.1 has >= 10 interactive stations")
+	check(h.loaded_cc0_models >= 20, "house v2.1 instantiated >= 20 real CC0 glTF models")
+	check(ResourceLoader.exists("res://assets/hdri/bambanani_sunset_1k.hdr"), "CC0 HDRI sky loaded")
 	h.free()
 	return true
 
@@ -330,3 +333,42 @@ func test_v2_save_migration_v1_to_v2() -> bool:
 	check(SeasonManager.current_day == 3, "migrated save preserves day 3")
 	SaveManager.delete_save("mig_test")
 	return true
+
+func test_v3_realistic_human_avatars() -> bool:
+	var seen_avatars: Dictionary = {}
+	var all := ContestantRegistry.get_all_contestants()
+	check(all.size() == 20, "v3 has 20 contestants")
+	for p in all:
+		var aid: String = String(p.get("appearance", {}).get("avatar_id", ""))
+		check(aid != "" and not seen_avatars.has(aid), "unique realistic avatar_id: " + aid)
+		seen_avatars[aid] = true
+		var b := HumanoidBuilder.build(p, false)
+		var joints: Dictionary = b["joints"]
+		var skel: Skeleton3D = joints.get("skeleton")
+		var ap: AnimationPlayer = joints.get("anim_player")
+		var mod: RealisticSkeletonModifier = joints.get("modifier")
+		check(skel != null and skel.get_bone_count() >= 75, "80-bone rig for " + aid)
+		check(ap != null and ap.get_animation_list().size() >= 13, "13 mocap clips attached for " + aid)
+		check(mod != null, "SkeletonModifier3D attached for " + aid)
+		var mms: Array = joints.get("morph_meshes", [])
+		var max_bs: int = 0
+		for mi in mms:
+			max_bs = maxi(max_bs, (mi as MeshInstance3D).get_blend_shape_count())
+		check(max_bs >= 52, "52 ARKit blendshapes for " + aid)
+		(b["root"] as Node3D).free()
+	var pb := HumanoidBuilder.build(ContestantRegistry.get_contestant("c02"), false)
+	var pa: HumanoidAnimator = pb["animator"]
+	for st in ["idle", "walk_slow", "walk", "walk_fast", "run", "sit", "sleep", "lie", "eat", "drink", "cook", "wash", "clean", "phone", "read", "exercise", "talk", "listen", "laugh", "argue", "cheer", "clap", "wave", "think", "shrug", "confident", "hug", "sad", "cry"]:
+		pa.set_state(st, 1.0)
+		check(pa.get_state() == st, "v3 anim state accepted: " + st)
+	pa.set_expression("angry")
+	pa.set_speech_text("നമസ്കാരം സുഹൃത്തേ, ഇന്ന് നല്ലൊരു ദിവസമാണ്!", true)
+	(pb["root"] as Node3D).free()
+	for om in ["formal", "original", "shirt", "tee"]:
+		var prof: Dictionary = ContestantRegistry.get_contestant("c01").duplicate(true)
+		prof["appearance"]["clothing_style"] = om
+		var ob := HumanoidBuilder.build(prof, false)
+		check(String(ob["joints"]["outfit_mode"]) == om, "outfit swap works: " + om)
+		(ob["root"] as Node3D).free()
+	return true
+

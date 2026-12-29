@@ -1,7 +1,7 @@
 class_name HouseBuilder
 extends Node3D
-## v2.0 Complete 13-location lived-in Kerala reality-show house with PBR normal maps,
-## Kerala art frames, detailed furniture, pergola, flowers, lighting & 10 interactive stations.
+## v2.1 Complete 13-location Kerala reality-show house powered by verified CC0 Poly Haven
+## glTF 2.0 3D models, 1K PBR Diffuse+Normal+Roughness materials & real golden-hour HDRI sky.
 
 static var ROOM_RECTS: Dictionary = {
 	"bedroom_a": Rect2(-20, -17, 12, 10),
@@ -36,6 +36,8 @@ static var ROOM_WAYPOINTS: Dictionary = {
 }
 
 var interactive_stations: Array[Dictionary] = []
+var loaded_cc0_models: int = 0
+static var _scene_cache: Dictionary = {}
 
 var _mat_wall: StandardMaterial3D
 var _mat_wall_accent: StandardMaterial3D
@@ -54,6 +56,7 @@ var _mat_art: StandardMaterial3D
 
 func build_house() -> void:
 	interactive_stations.clear()
+	loaded_cc0_models = 0
 	_init_materials()
 	_build_ground_and_floors()
 	_build_perimeter_and_walls()
@@ -75,40 +78,98 @@ func build_house() -> void:
 func _tex(path: String) -> Texture2D:
 	return load(path) if ResourceLoader.exists(path) else null
 
-func _init_materials() -> void:
-	_mat_wall = StandardMaterial3D.new()
-	_mat_wall.albedo_texture = _tex("res://assets/textures/plaster_wall.png")
-	_mat_wall.uv1_scale = Vector3(4, 2, 1)
-	_mat_wall.albedo_color = Color(0.92, 0.88, 0.82)
-	_mat_wall.roughness = 0.88
+func _pbr_mat(diff: String, nor: String, rough: String, uv_scale: Vector3, tint: Color = Color.WHITE, rough_val: float = 0.85, nor_scale: float = 0.65) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = tint
+	var dt := _tex(diff)
+	if dt: m.albedo_texture = dt
+	var nt := _tex(nor)
+	if nt:
+		m.normal_enabled = true
+		m.normal_texture = nt
+		m.normal_scale = nor_scale
+	var rt := _tex(rough)
+	if rt:
+		m.roughness_texture = rt
+		m.roughness = 1.0
+	else:
+		m.roughness = rough_val
+	m.uv1_scale = uv_scale
+	return m
 
+func _place_gltf(res_path: String, pos: Vector3, rot_y_deg: float = 0.0, scl: float = 1.0, add_col_size: Vector3 = Vector3.ZERO) -> Node3D:
+	if not ResourceLoader.exists(res_path):
+		return null
+	if not _scene_cache.has(res_path):
+		_scene_cache[res_path] = load(res_path)
+	var ps := _scene_cache[res_path] as PackedScene
+	if ps == null:
+		return null
+	var inst := ps.instantiate() as Node3D
+	if inst == null:
+		return null
+	inst.position = pos
+	inst.rotation_degrees = Vector3(0, rot_y_deg, 0)
+	inst.scale = Vector3.ONE * scl
+	add_child(inst)
+	loaded_cc0_models += 1
+	if add_col_size != Vector3.ZERO:
+		var sb := StaticBody3D.new()
+		sb.position = pos + Vector3(0, add_col_size.y * 0.5, 0)
+		sb.rotation_degrees = Vector3(0, rot_y_deg, 0)
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = add_col_size
+		cs.shape = sh
+		sb.add_child(cs)
+		add_child(sb)
+	return inst
+
+func _init_materials() -> void:
+	# Real CC0 Poly Haven 1K PBR Texture Sets (Diffuse + Normal + Roughness!)
+	_mat_wall = _pbr_mat(
+		"res://assets/materials/clay_plaster/clay_plaster_diff_1k.jpg",
+		"res://assets/materials/clay_plaster/clay_plaster_nor_gl_1k.jpg",
+		"res://assets/materials/clay_plaster/clay_plaster_rough_1k.jpg",
+		Vector3(4, 2, 1), Color(0.86, 0.81, 0.75), 0.92, 0.55
+	)
 	_mat_wall_accent = StandardMaterial3D.new()
 	_mat_wall_accent.albedo_color = Color(0.11, 0.17, 0.25)
 	_mat_wall_accent.roughness = 0.72
 
-	_mat_marble = StandardMaterial3D.new()
-	_mat_marble.albedo_texture = _tex("res://assets/textures/marble_v2.png")
-	_mat_marble.normal_enabled = true
-	_mat_marble.normal_texture = _tex("res://assets/textures/marble_normal.png")
-	_mat_marble.normal_scale = 0.45
-	_mat_marble.uv1_scale = Vector3(11, 10, 1)
-	_mat_marble.roughness = 0.34
-
-	_mat_teak = StandardMaterial3D.new()
-	_mat_teak.albedo_texture = _tex("res://assets/textures/teak_v2.png")
-	_mat_teak.normal_enabled = true
-	_mat_teak.normal_texture = _tex("res://assets/textures/teak_normal.png")
-	_mat_teak.normal_scale = 0.55
-	_mat_teak.uv1_scale = Vector3(5, 5, 1)
-	_mat_teak.roughness = 0.52
-
-	_mat_granite = StandardMaterial3D.new()
-	_mat_granite.albedo_texture = _tex("res://assets/textures/granite_v2.png")
-	_mat_granite.uv1_scale = Vector3(3, 3, 1)
-	_mat_granite.roughness = 0.24; _mat_granite.metallic = 0.14
+	_mat_marble = _pbr_mat(
+		"res://assets/materials/marble_01/marble_01_diff_1k.jpg",
+		"res://assets/materials/marble_01/marble_01_nor_gl_1k.jpg",
+		"res://assets/materials/marble_01/marble_01_rough_1k.jpg",
+		Vector3(9, 8, 1), Color(0.66, 0.63, 0.60), 0.38, 0.42
+	)
+	_mat_teak = _pbr_mat(
+		"res://assets/materials/herringbone_parquet/herringbone_parquet_diff_1k.jpg",
+		"res://assets/materials/herringbone_parquet/herringbone_parquet_nor_gl_1k.jpg",
+		"res://assets/materials/herringbone_parquet/herringbone_parquet_rough_1k.jpg",
+		Vector3(5, 5, 1), Color(0.82, 0.74, 0.66), 0.58, 0.60
+	)
+	_mat_granite = _pbr_mat(
+		"res://assets/materials/granite_tile/granite_tile_diff_1k.jpg",
+		"res://assets/materials/granite_tile/granite_tile_nor_gl_1k.jpg",
+		"res://assets/materials/granite_tile/granite_tile_rough_1k.jpg",
+		Vector3(3, 3, 1), Color(0.76, 0.76, 0.80), 0.26, 0.45
+	)
+	_mat_bath = _pbr_mat(
+		"res://assets/materials/blue_floor_tiles_01/blue_floor_tiles_01_diff_1k.jpg",
+		"res://assets/materials/blue_floor_tiles_01/blue_floor_tiles_01_nor_gl_1k.jpg",
+		"res://assets/materials/blue_floor_tiles_01/blue_floor_tiles_01_rough_1k.jpg",
+		Vector3(4, 4, 1), Color(0.84, 0.90, 0.94), 0.28, 0.55
+	)
+	_mat_grass = _pbr_mat(
+		"res://assets/materials/leafy_grass/leafy_grass_diff_1k.jpg",
+		"res://assets/materials/leafy_grass/leafy_grass_nor_gl_1k.jpg",
+		"res://assets/materials/leafy_grass/leafy_grass_rough_1k.jpg",
+		Vector3(5, 5, 1), Color(0.76, 0.82, 0.72), 0.95, 0.70
+	)
 
 	_mat_rug = StandardMaterial3D.new()
-	_mat_rug.albedo_color = Color(0.82, 0.78, 0.74)
+	_mat_rug.albedo_color = Color(0.54, 0.49, 0.46)
 	_mat_rug.albedo_texture = _tex("res://assets/textures/rug_v2.png")
 	_mat_rug.roughness = 0.98
 
@@ -116,23 +177,11 @@ func _init_materials() -> void:
 	_mat_art.albedo_texture = _tex("res://assets/textures/wall_art_kerala.png")
 	_mat_art.roughness = 0.60
 
-	_mat_grass = StandardMaterial3D.new()
-	_mat_grass.albedo_texture = _tex("res://assets/textures/grass_turf.png")
-	_mat_grass.uv1_scale = Vector3(8, 8, 1)
-	_mat_grass.roughness = 0.95
-
-	_mat_bath = StandardMaterial3D.new()
-	_mat_bath.albedo_texture = _tex("res://assets/textures/bath_tile.png")
-	_mat_bath.uv1_scale = Vector3(4, 4, 1)
-	_mat_bath.roughness = 0.26
-
 	_mat_dark = StandardMaterial3D.new()
-	_mat_dark.albedo_color = Color(0.11, 0.12, 0.16)
-	_mat_dark.roughness = 0.62
+	_mat_dark.albedo_color = Color(0.11, 0.12, 0.16); _mat_dark.roughness = 0.62
 
 	_mat_gold = StandardMaterial3D.new()
-	_mat_gold.albedo_color = Color(0.88, 0.66, 0.22)
-	_mat_gold.metallic = 0.78; _mat_gold.roughness = 0.26
+	_mat_gold.albedo_color = Color(0.88, 0.66, 0.22); _mat_gold.metallic = 0.78; _mat_gold.roughness = 0.26
 
 	_mat_teal_glow = StandardMaterial3D.new()
 	_mat_teal_glow.albedo_color = Color(0.17, 0.80, 0.76)
@@ -224,51 +273,51 @@ func _build_perimeter_and_walls() -> void:
 	_box(Vector3(18.5, wy, -7), Vector3(2.8, wh, 0.28), _mat_glass)
 	_box(Vector3(-10, wy * 0.85, -3.5), Vector3(0.25, wh * 0.85, 5), _mat_wall)
 	_box(Vector3(10, wy * 0.85, -3.5), Vector3(0.25, wh * 0.85, 5), _mat_wall_accent)
-	# Baseboard & gold crown trim
 	_box(Vector3(0, 2.82, -17.06), Vector3(40.2, 0.14, 0.14), _mat_gold, false)
 	_box(Vector3(0, 0.10, -17.06), Vector3(40.2, 0.20, 0.12), _mat_teak, false)
 
 func _build_living_room() -> void:
-	# Ornate woven rug
+	# Ornate woven rug centerpiece
 	_box(Vector3(0, 0.048, 0.5), Vector3(8.6, 0.025, 6.2), _mat_rug, false)
-	var mat_sofa := _make_mat(Color(0.14, 0.24, 0.34), 0.88)
-	var mat_cush_g := _make_mat(Color(0.90, 0.66, 0.24), 0.85)
-	var mat_cush_t := _make_mat(Color(0.16, 0.56, 0.56), 0.85)
-	_box(Vector3(0, 0.26, -2.2), Vector3(5.6, 0.46, 1.05), mat_sofa)
-	_box(Vector3(0, 0.70, -2.62), Vector3(5.6, 0.58, 0.28), mat_sofa)
-	_box(Vector3(-2.6, 0.26, -0.4), Vector3(1.0, 0.46, 3.0), mat_sofa)
-	_box(Vector3(2.6, 0.26, -0.4), Vector3(1.0, 0.46, 3.0), mat_sofa)
-	# Accent throw pillows
-	for i in range(4):
-		var cx: float = -1.8 + float(i) * 1.2
-		_box(Vector3(cx, 0.64, -2.28), Vector3(0.46, 0.34, 0.16), mat_cush_g if i % 2 == 0 else mat_cush_t, false)
-	# Coffee table with warm teak legs + fruit bowl + tea tray
-	_box(Vector3(0, 0.40, -0.1), Vector3(2.3, 0.08, 1.15), _mat_teak)
-	for lx in [-0.95, 0.95]:
-		for lz in [-0.48, 0.48]:
-			_box(Vector3(lx, 0.20, -0.1 + lz), Vector3(0.10, 0.40, 0.10), _mat_dark, false)
-	_box(Vector3(-0.35, 0.48, -0.1), Vector3(0.44, 0.08, 0.36), _mat_gold, false)
-	_box(Vector3(0.35, 0.50, -0.1), Vector3(0.28, 0.12, 0.28), _make_mat(Color(0.84, 0.32, 0.22), 0.5), false)
-	# Side lamps flanking sofa
-	for sx in [-3.45, 3.45]:
-		_box(Vector3(sx, 0.32, -2.2), Vector3(0.65, 0.60, 0.65), _mat_teak)
-		var sh := MeshInstance3D.new(); var sm := CylinderMesh.new(); sm.top_radius = 0.14; sm.bottom_radius = 0.24; sm.height = 0.32
-		sh.mesh = sm; sh.material_override = _mat_gold_glow; sh.position = Vector3(sx, 0.86, -2.2); add_child(sh)
-	# Broadcast TV Wall + decorative side art
+
+	# REAL CC0 Poly Haven Luxury Sofas (U-shaped reality lounge, real-world ~2.7m scale!)
+	_place_gltf("res://assets/furniture/sofa_03/sofa_03_1k.gltf", Vector3(0.0, 0.04, -2.55), 0.0, 1.0, Vector3(2.7, 0.9, 0.95))
+	_place_gltf("res://assets/furniture/sofa_03/sofa_03_1k.gltf", Vector3(-3.05, 0.04, -0.05), 90.0, 0.92, Vector3(2.5, 0.9, 0.88))
+	_place_gltf("res://assets/furniture/sofa_03/sofa_03_1k.gltf", Vector3(3.05, 0.04, -0.05), -90.0, 0.92, Vector3(2.5, 0.9, 0.88))
+
+	# REAL CC0 Round Coffee Table (top = 0.04 + 0.4896 * 1.15 = 0.603m) + Diya Lantern + Vase!
+	_place_gltf("res://assets/furniture/coffee_table_round_01/coffee_table_round_01_1k.gltf", Vector3(0.0, 0.04, -0.15), 0.0, 1.15, Vector3(1.15, 0.52, 1.15))
+	_place_gltf("res://assets/furniture/brass_diya_lantern/brass_diya_lantern_1k.gltf", Vector3(-0.22, 0.603, -0.15), 0.0, 1.0)
+	_place_gltf("res://assets/furniture/ceramic_vase_01/ceramic_vase_01_1k.gltf", Vector3(0.28, 0.603, -0.10), 0.0, 0.95)
+
+	# Side nightstands (top = 0.04 + 0.70 * 1.0 = 0.74m) + glowing table lamps
+	_place_gltf("res://assets/bedroom/ClassicNightstand_01/ClassicNightstand_01_1k.gltf", Vector3(-2.45, 0.04, -2.5), 0.0, 1.0)
+	_place_gltf("res://assets/bedroom/ClassicNightstand_01/ClassicNightstand_01_1k.gltf", Vector3(2.45, 0.04, -2.5), 0.0, 1.0)
+	for sx in [-2.45, 2.45]:
+		var stem := MeshInstance3D.new(); var stm := CylinderMesh.new(); stm.top_radius = 0.03; stm.bottom_radius = 0.07; stm.height = 0.16
+		stem.mesh = stm; stem.material_override = _mat_gold; stem.position = Vector3(sx, 0.82, -2.5); add_child(stem)
+		var sh := MeshInstance3D.new(); var sm := CylinderMesh.new(); sm.top_radius = 0.13; sm.bottom_radius = 0.21; sm.height = 0.28
+		sh.mesh = sm; sh.material_override = _mat_gold_glow; sh.position = Vector3(sx, 1.00, -2.5); add_child(sh)
+
+	# REAL CC0 Modern Ceiling Designer Lamp hanging cleanly above lounge (AABB y: 0.22..1.17)
+	_place_gltf("res://assets/furniture/modern_ceiling_lamp_01/modern_ceiling_lamp_01_1k.gltf", Vector3(0.0, 2.98, 0.2), 0.0, 1.0)
+
+	# Broadcast TV Wall + Wall Clock + Kerala Backwater Paintings
 	_box(Vector3(0, 1.38, -5.85), Vector3(4.3, 2.15, 0.16), _mat_dark)
 	_box(Vector3(0, 1.38, -5.74), Vector3(4.0, 1.85, 0.06), _make_mat(Color(0.08, 0.38, 0.42), 0.18), false)
 	_sign_label(Vector3(0, 1.40, -5.66), "കണ്ണാടി വീട്", 0.0, Color(1, 0.86, 0.42), 0.0085)
+	_place_gltf("res://assets/furniture/wall_clock/wall_clock_1k.gltf", Vector3(0.0, 2.66, -5.73), 0.0, 1.25)
 	_add_wall_art(Vector3(-4.2, 1.5, -5.78), 0.0, 0.95)
 	_add_wall_art(Vector3(4.2, 1.5, -5.78), 0.0, 0.95)
-	# Ceiling glowing ring chandelier
-	var chand := MeshInstance3D.new(); var ctm := TorusMesh.new(); ctm.inner_radius = 1.45; ctm.outer_radius = 1.54
-	chand.mesh = ctm; chand.material_override = _mat_gold_glow; chand.position = Vector3(0, 3.45, 0.0); add_child(chand)
-	_add_plant(Vector3(-5.8, 0, -4.4))
-	_add_plant(Vector3(5.8, 0, -4.4))
-	_add_plant(Vector3(-6.2, 0, 4.4))
-	_add_plant(Vector3(6.2, 0, 4.4))
-	_add_station("clean_living", Vector3(3.8, 0, 2.6), "വീട് വൃത്തിയാക്കൂ (ശുചിത്വം +20)", "clean")
-	_sign_label(Vector3(0, 2.95, -5.6), "സ്വീകരണ മുറി", 0.0, Color(0.95, 0.96, 0.98), 0.006)
+
+	# REAL CC0 Indoor Potted Plants (real heights: plant_01=1.35m, plant_02=0.84m)
+	_place_gltf("res://assets/garden/potted_plant_01/potted_plant_01_1k.gltf", Vector3(-5.8, 0.04, -4.4), 25.0, 1.15)
+	_place_gltf("res://assets/garden/potted_plant_01/potted_plant_01_1k.gltf", Vector3(5.8, 0.04, -4.4), -35.0, 1.15)
+	_place_gltf("res://assets/garden/potted_plant_02/potted_plant_02_1k.gltf", Vector3(-6.1, 0.04, 4.2), 15.0, 1.10)
+	_place_gltf("res://assets/garden/potted_plant_02/potted_plant_02_1k.gltf", Vector3(6.1, 0.04, 4.2), -20.0, 1.10)
+
+	_add_station("clean_living", Vector3(3.8, 0, 2.8), "വീട് വൃത്തിയാക്കൂ (ശുചിത്വം +20)", "clean")
+	_sign_label(Vector3(0, 3.08, -5.6), "സ്വീകരണ മുറി", 0.0, Color(0.95, 0.96, 0.98), 0.006)
 
 func _build_kitchen() -> void:
 	var mat_cab := _make_mat(Color(0.84, 0.78, 0.68), 0.56)
@@ -277,44 +326,24 @@ func _build_kitchen() -> void:
 	_box(Vector3(-15.5, 0.94, -4.9), Vector3(8.2, 0.08, 1.12), _mat_granite)
 	_box(Vector3(-19.2, 0.46, 0.0), Vector3(1.0, 0.92, 8.8), mat_cab)
 	_box(Vector3(-19.2, 0.94, 0.0), Vector3(1.12, 0.08, 9.0), _mat_granite)
-	# Stove + microwave + kettle + jars
-	_box(Vector3(-15.2, 1.01, -4.9), Vector3(1.1, 0.06, 0.72), _mat_dark, false)
-	_box(Vector3(-14.9, 1.12, -4.9), Vector3(0.28, 0.22, 0.28), mat_steel, false)
-	_box(Vector3(-17.4, 1.18, -4.9), Vector3(0.68, 0.42, 0.48), _mat_dark, false)
-	_box(Vector3(-19.1, 1.14, 1.4), Vector3(0.32, 0.34, 0.32), _make_mat(Color(0.28, 0.68, 0.86), 0.18), false)
-	# Tall Refrigerator
+	# REAL CC0 Kitchen Props on Granite Counter (top = 0.94 + 0.04 = 0.98m)!
+	_place_gltf("res://assets/kitchen/brass_pot_01/brass_pot_01_1k.gltf", Vector3(-15.0, 0.98, -4.9), 0.0, 1.15)
+	_place_gltf("res://assets/kitchen/vintage_electric_kettle/vintage_electric_kettle_1k.gltf", Vector3(-16.4, 0.98, -4.9), 30.0, 1.15)
+	_place_gltf("res://assets/kitchen/wooden_bowl_01/wooden_bowl_01_1k.gltf", Vector3(-19.1, 0.98, -1.2), 0.0, 1.15)
+	# Tall Refrigerator & Wall-Mounted Upper Cabinets (flush on west wall!)
 	_box(Vector3(-11.6, 1.05, -4.9), Vector3(1.15, 2.1, 0.95), mat_steel)
-	_box(Vector3(-15.8, 2.05, -5.2), Vector3(6.6, 0.75, 0.48), mat_cab, false)
+	_box(Vector3(-19.8, 2.05, -0.2), Vector3(0.48, 0.75, 6.2), mat_cab, false)
 	_sign_label(Vector3(-15.0, 2.75, -5.5), "അടുക്കള", 0.0, Color(0.98, 0.82, 0.42), 0.0065)
 	_add_station("kitchen_eat", Vector3(-14.5, 0, -2.5), "ഭക്ഷണം കഴിക്കൂ (വിശപ്പ് +35)", "eat")
 	_add_station("kitchen_drink", Vector3(-17.2, 0, 1.4), "വെള്ളം കുടിക്കൂ (ഊർജ്ജം +15)", "drink")
 
-func _build_chair(pos: Vector3, rot_y_deg: float) -> void:
-	var ch := Node3D.new(); ch.position = pos; ch.rotation_degrees = Vector3(0, rot_y_deg, 0)
-	add_child(ch)
-	var m_wood := _make_mat(Color(0.30, 0.19, 0.12), 0.58)
-	var seat := MeshInstance3D.new(); var sm := BoxMesh.new(); sm.size = Vector3(0.46, 0.06, 0.46)
-	seat.mesh = sm; seat.material_override = m_wood; seat.position = Vector3(0, 0.45, 0); ch.add_child(seat)
-	var back := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.46, 0.44, 0.06)
-	back.mesh = bm; back.material_override = m_wood; back.position = Vector3(0, 0.69, 0.20); ch.add_child(back)
-	var lm := BoxMesh.new(); lm.size = Vector3(0.05, 0.44, 0.05)
-	for lx in [-0.18, 0.18]:
-		for lz in [-0.18, 0.18]:
-			var l := MeshInstance3D.new(); l.mesh = lm; l.material_override = m_wood; l.position = Vector3(lx, 0.22, lz); ch.add_child(l)
-
 func _build_dining() -> void:
-	_box(Vector3(-15.0, 0.74, 12.0), Vector3(5.6, 0.09, 1.85), _mat_teak)
-	for lx in [-17.4, -12.6]:
-		for lz in [11.3, 12.7]:
-			_box(Vector3(lx, 0.37, lz), Vector3(0.14, 0.74, 0.14), _mat_dark, false)
-	for cx in [-16.9, -15.6, -14.4, -13.1]:
-		_build_chair(Vector3(cx, 0, 10.75), 180.0)
-		_build_chair(Vector3(cx, 0, 13.25), 0.0)
-	# Table runner & plates
-	_box(Vector3(-15.0, 0.795, 12.0), Vector3(4.8, 0.015, 0.56), _mat_rug, false)
-	for px in [-16.6, -15.0, -13.4]:
-		_box(Vector3(px, 0.805, 11.5), Vector3(0.32, 0.025, 0.32), _make_mat(Color(0.95, 0.93, 0.88), 0.22), false)
-		_box(Vector3(px, 0.805, 12.5), Vector3(0.32, 0.025, 0.32), _make_mat(Color(0.95, 0.93, 0.88), 0.22), false)
+	# REAL CC0 Solid Wood Dining Table (real size 2.26x0.88x1.39, top = 0.04+0.873=0.913m) & 6 Chairs facing inward!
+	_place_gltf("res://assets/furniture/dining_table/dining_table_1k.gltf", Vector3(-15.0, 0.04, 12.0), 0.0, 1.0, Vector3(2.3, 0.88, 1.4))
+	for cx in [-15.8, -15.0, -14.2]:
+		_place_gltf("res://assets/furniture/dining_chair_02/dining_chair_02_1k.gltf", Vector3(cx, 0.04, 10.95), 180.0, 1.0)
+		_place_gltf("res://assets/furniture/dining_chair_02/dining_chair_02_1k.gltf", Vector3(cx, 0.04, 13.05), 0.0, 1.0)
+	_place_gltf("res://assets/kitchen/wooden_bowl_01/wooden_bowl_01_1k.gltf", Vector3(-15.0, 0.913, 12.0), 0.0, 1.15)
 	_sign_label(Vector3(-15.0, 2.55, 7.6), "ഭക്ഷണശാല", 0.0, Color(0.98, 0.82, 0.42), 0.006)
 
 func _add_bed(pos: Vector3, blanket_col: Color) -> void:
@@ -329,7 +358,9 @@ func _build_bedroom_a() -> void:
 	_add_bed(Vector3(-14.8, 0, -14.8), Color(0.64, 0.25, 0.31))
 	_add_bed(Vector3(-11.8, 0, -14.8), Color(0.22, 0.48, 0.34))
 	_add_bed(Vector3(-9.6, 0, -14.8), Color(0.72, 0.50, 0.20))
-	_box(Vector3(-19.4, 1.1, -9.8), Vector3(0.9, 2.2, 2.6), _make_mat(Color(0.36, 0.23, 0.14), 0.55))
+	_place_gltf("res://assets/bedroom/ClassicNightstand_01/ClassicNightstand_01_1k.gltf", Vector3(-16.3, 0.04, -15.6), 0.0, 1.0)
+	_place_gltf("res://assets/garden/potted_plant_02/potted_plant_02_1k.gltf", Vector3(-19.2, 0.04, -8.5), 0.0, 1.2)
+	_box(Vector3(-19.4, 1.1, -10.8), Vector3(0.9, 2.2, 2.6), _make_mat(Color(0.36, 0.23, 0.14), 0.55))
 	_add_wall_art(Vector3(-14.0, 1.75, -16.95), 0.0, 0.9)
 	_sign_label(Vector3(-14.0, 2.8, -16.8), "കിടപ്പുമുറി A", 0.0, Color(0.98, 0.82, 0.42), 0.0062)
 	_add_station("bed_rest_a", Vector3(-14.0, 0, -11.5), "വിശ്രമിക്കൂ (ഊർജ്ജം +40)", "sleep")
@@ -338,6 +369,7 @@ func _build_bedroom_b() -> void:
 	_add_bed(Vector3(-5.8, 0, -14.8), Color(0.44, 0.26, 0.56))
 	_add_bed(Vector3(-2.6, 0, -14.8), Color(0.14, 0.52, 0.48))
 	_add_bed(Vector3(0.8, 0, -14.8), Color(0.72, 0.34, 0.22))
+	_place_gltf("res://assets/bedroom/ClassicNightstand_01/ClassicNightstand_01_1k.gltf", Vector3(-4.2, 0.04, -15.6), 0.0, 1.0)
 	_box(Vector3(-2.0, 0.42, -9.5), Vector3(2.2, 0.8, 0.65), _mat_teak)
 	_box(Vector3(-2.0, 1.25, -9.2), Vector3(1.6, 0.9, 0.06), _make_mat(Color(0.82, 0.90, 0.95), 0.08, 0.78), false)
 	_add_wall_art(Vector3(-2.0, 1.75, -16.95), 0.0, 0.9)
@@ -353,16 +385,14 @@ func _build_bathroom() -> void:
 	_add_station("bathroom_use", Vector3(8.0, 0, -12.2), "ശുചിത്വം നേടൂ (ശുചിത്വം +45)", "shower")
 
 func _build_confession_room() -> void:
-	var torus := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 1.15; tm.outer_radius = 1.32
-	torus.mesh = tm; torus.material_override = _mat_gold_glow; torus.position = Vector3(16.0, 1.45, -15.6); torus.rotation_degrees = Vector3(90, 0, 0)
+	var torus := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 1.00; tm.outer_radius = 1.13
+	torus.mesh = tm; torus.material_override = _mat_gold_glow; torus.position = Vector3(16.0, 1.32, -15.6); torus.rotation_degrees = Vector3(90, 0, 0)
 	add_child(torus)
-	# Velvet confession chair
-	_box(Vector3(16.0, 0.36, -14.6), Vector3(1.5, 0.65, 1.1), _make_mat(Color(0.56, 0.10, 0.20), 0.80))
-	_box(Vector3(16.0, 1.0, -15.1), Vector3(1.5, 0.95, 0.28), _make_mat(Color(0.56, 0.10, 0.20), 0.80))
-	# Tripod camera prop facing chair
-	_box(Vector3(16.0, 1.15, -10.2), Vector3(0.28, 0.22, 0.42), _mat_dark, false)
+	# REAL CC0 Plush Armchair + Real Studio Camera on Tripod!
+	_place_gltf("res://assets/furniture/ArmChair_01/ArmChair_01_1k.gltf", Vector3(16.0, 0.04, -14.4), 0.0, 1.05, Vector3(0.95, 1.0, 0.9))
 	_box(Vector3(16.0, 0.56, -10.2), Vector3(0.08, 1.12, 0.08), _mat_dark, false)
-	_sign_label(Vector3(16.0, 2.75, -16.6), "കൺഫെഷൻ മുറി", 0.0, Color(0.98, 0.82, 0.42), 0.006)
+	_place_gltf("res://assets/cameras/Camera_01/Camera_01_1k.gltf", Vector3(16.0, 1.12, -10.2), 180.0, 2.6)
+	_sign_label(Vector3(16.0, 3.05, -16.6), "കൺഫെഷൻ മുറി", 0.0, Color(0.98, 0.82, 0.42), 0.0062)
 	_add_station("confession_use", Vector3(16.0, 0, -11.5), "കൺഫെഷൻ മുറിയിൽ സംസാരിക്കൂ", "confess")
 
 func _build_activity_area() -> void:
@@ -385,29 +415,13 @@ func _add_palm(pos: Vector3) -> void:
 		frond.position = pos + Vector3(sin(a) * 1.05, 3.95, cos(a) * 1.05)
 		frond.rotation_degrees = Vector3(24, rad_to_deg(a), 0); add_child(frond)
 
-func _add_plant(pos: Vector3) -> void:
-	var pot := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.26; pm.bottom_radius = 0.18; pm.height = 0.46; pm.radial_segments = 12
-	pot.mesh = pm; pot.material_override = _make_mat(Color(0.64, 0.34, 0.20), 0.78); pot.position = pos + Vector3(0, 0.23, 0); add_child(pot)
-	var bush := MeshInstance3D.new(); var bm := SphereMesh.new(); bm.radius = 0.44; bm.height = 0.88; bm.radial_segments = 12; bm.rings = 8
-	bush.mesh = bm; bush.material_override = _make_mat(Color(0.18, 0.48, 0.22), 0.84); bush.position = pos + Vector3(0, 0.72, 0); add_child(bush)
-
-func _add_flowerbed(pos: Vector3, col: Color) -> void:
-	_box(pos + Vector3(0, 0.10, 0), Vector3(1.6, 0.20, 0.65), _make_mat(Color(0.28, 0.20, 0.14), 0.94), false)
-	for i in range(4):
-		var fl := MeshInstance3D.new(); var fm := SphereMesh.new(); fm.radius = 0.16; fm.height = 0.32; fm.radial_segments = 8; fm.rings = 6
-		fl.mesh = fm; fl.material_override = _make_mat(col, 0.75)
-		fl.position = pos + Vector3(-0.54 + float(i) * 0.36, 0.28, 0.0)
-		add_child(fl)
-
 func _build_garden() -> void:
 	_add_palm(Vector3(-6.8, 0, 9.2))
 	_add_palm(Vector3(-1.4, 0, 15.2))
-	_add_flowerbed(Vector3(-4.2, 0, 8.6), Color(0.88, 0.28, 0.48))
-	_add_flowerbed(Vector3(-4.2, 0, 15.6), Color(0.96, 0.72, 0.18))
-	# Stepping stone pavers
+	_place_gltf("res://assets/garden/potted_plant_01/potted_plant_01_1k.gltf", Vector3(-6.4, 0.04, 14.5), 40.0, 1.15)
+	_place_gltf("res://assets/garden/potted_plant_02/potted_plant_02_1k.gltf", Vector3(-1.8, 0.04, 9.5), -15.0, 1.10)
 	for z in [9.8, 11.0, 12.2, 13.4, 14.6]:
 		_box(Vector3(-2.6, 0.055, z), Vector3(0.65, 0.03, 0.55), _mat_marble, false)
-	# Garden bench
 	_box(Vector3(-4.8, 0.26, 12.4), Vector3(2.0, 0.45, 0.58), _mat_teak)
 	_box(Vector3(-4.8, 0.62, 12.68), Vector3(2.0, 0.42, 0.12), _mat_teak)
 	_sign_label(Vector3(-4.0, 2.5, 8.2), "പൂന്തോട്ടം", 0.0, Color(0.55, 0.96, 0.58), 0.0062)
@@ -429,23 +443,28 @@ void fragment() {
 """
 	water_mat.shader = sh
 	_box(Vector3(15.2, 0.22, 12.2), Vector3(5.8, 0.06, 4.4), water_mat, false)
-	# Beach umbrella
 	_box(Vector3(11.4, 1.15, 12.2), Vector3(0.08, 2.2, 0.08), _mat_dark, false)
-	var umb := MeshInstance3D.new(); var um := ConeMesh_like_cyl(1.4, 0.08, 0.55)
+	var umb := MeshInstance3D.new(); var um := CylinderMesh.new()
+	um.bottom_radius = 1.4; um.top_radius = 0.08; um.height = 0.55; um.radial_segments = 14
 	umb.mesh = um; umb.material_override = _make_mat(Color(0.92, 0.52, 0.22), 0.78); umb.position = Vector3(11.4, 2.35, 12.2); add_child(umb)
 	_box(Vector3(11.4, 0.22, 10.4), Vector3(0.85, 0.34, 1.85), _make_mat(Color(0.94, 0.92, 0.86), 0.72))
 	_box(Vector3(11.4, 0.22, 14.0), Vector3(0.85, 0.34, 1.85), _make_mat(Color(0.94, 0.92, 0.86), 0.72))
 	_sign_label(Vector3(15.2, 2.5, 8.2), "നീന്തൽക്കുളം", 0.0, Color(0.42, 0.94, 1.0), 0.0062)
 
-func ConeMesh_like_cyl(r_bot: float, r_top: float, h: float) -> CylinderMesh:
-	var c := CylinderMesh.new()
-	c.bottom_radius = r_bot; c.top_radius = r_top; c.height = h; c.radial_segments = 14
-	return c
+func _add_diya_pedestal(pos: Vector3, lantern_scale: float = 1.6) -> void:
+	_box(pos + Vector3(0, 0.26, 0), Vector3(0.44, 0.52, 0.44), _mat_wall_accent)
+	_box(pos + Vector3(0, 0.54, 0), Vector3(0.50, 0.05, 0.50), _mat_gold, false)
+	_place_gltf("res://assets/furniture/brass_diya_lantern/brass_diya_lantern_1k.gltf", pos + Vector3(0, 0.565, 0), 0.0, lantern_scale)
+	var fl := MeshInstance3D.new(); var fm := SphereMesh.new(); fm.radius = 0.045; fm.height = 0.11
+	fl.mesh = fm; fl.material_override = _mat_gold_glow; fl.position = pos + Vector3(0, 0.565 + 0.16 * lantern_scale, 0); add_child(fl)
 
 func _build_main_entrance() -> void:
 	_box(Vector3(1.6, 1.8, 16.8), Vector3(0.6, 3.6, 0.6), _mat_wall_accent)
 	_box(Vector3(6.8, 1.8, 16.8), Vector3(0.6, 3.6, 0.6), _mat_wall_accent)
 	_box(Vector3(4.2, 3.55, 16.8), Vector3(6.0, 0.65, 0.7), _mat_gold)
+	# Authentic Kerala Brass Diya Lanterns on stately pedestals flanking the entrance!
+	_add_diya_pedestal(Vector3(2.35, 0.04, 16.8), 1.55)
+	_add_diya_pedestal(Vector3(6.05, 0.04, 16.8), 1.55)
 	_sign_label(Vector3(4.2, 3.55, 17.22), "കണ്ണാടി വീട്", 0.0, Color(0.08, 0.09, 0.14), 0.008)
 	_sign_label(Vector3(4.2, 3.55, 16.38), "പ്രധാന കവാടം", 180.0, Color(0.08, 0.09, 0.14), 0.0062)
 
@@ -463,6 +482,8 @@ func _build_elimination_stage() -> void:
 	var trim := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 4.15; tm.outer_radius = 4.30
 	trim.mesh = tm; trim.material_override = _mat_gold_glow; trim.position = Vector3(0.5, 0.29, 21.8); add_child(trim)
 	_box(Vector3(0.5, 0.75, 23.8), Vector3(0.9, 1.2, 0.9), _mat_dark)
+	_add_diya_pedestal(Vector3(-2.6, 0.28, 22.8), 1.65)
+	_add_diya_pedestal(Vector3(3.6, 0.28, 22.8), 1.65)
 	var cup := MeshInstance3D.new(); var cupm := CylinderMesh.new(); cupm.top_radius = 0.26; cupm.bottom_radius = 0.12; cupm.height = 0.56; cupm.radial_segments = 14
 	cup.mesh = cupm; cup.material_override = _mat_gold; cup.position = Vector3(0.5, 1.65, 23.8); add_child(cup)
 	_sign_label(Vector3(0.5, 2.95, 24.8), "പുറത്താക്കൽ വേദി", 180.0, Color(0.98, 0.78, 0.30), 0.0076)
@@ -470,31 +491,39 @@ func _build_elimination_stage() -> void:
 func _build_lighting_and_sky() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
-	var sky := Sky.new(); var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color(0.16, 0.32, 0.58)
-	sm.sky_horizon_color = Color(0.92, 0.70, 0.50)
-	sm.ground_bottom_color = Color(0.09, 0.11, 0.15)
-	sm.ground_horizon_color = Color(0.50, 0.44, 0.38)
-	sky.sky_material = sm; env.sky = sky
+	var sky := Sky.new()
+	var hdri_tex := _tex("res://assets/hdri/bambanani_sunset_1k.hdr")
+	if hdri_tex:
+		var pm := PanoramaSkyMaterial.new()
+		pm.panorama = hdri_tex
+		pm.energy_multiplier = 0.85
+		sky.sky_material = pm
+		env.sky_rotation = Vector3(0, deg_to_rad(135), 0)
+	else:
+		var sm := ProceduralSkyMaterial.new()
+		sm.sky_top_color = Color(0.16, 0.32, 0.58)
+		sm.sky_horizon_color = Color(0.92, 0.70, 0.50)
+		sky.sky_material = sm
+	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.44
+	env.ambient_light_energy = 0.28
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var we := WorldEnvironment.new(); we.name = "WorldEnvironment"; we.environment = env; add_child(we)
 
 	var sun := DirectionalLight3D.new(); sun.name = "SunLight"
 	sun.rotation_degrees = Vector3(-46, -34, 0)
-	sun.light_color = Color(1.0, 0.92, 0.78)
-	sun.light_energy = 0.88
+	sun.light_color = Color(1.0, 0.90, 0.74)
+	sun.light_energy = 0.72
 	var q: String = String(GameState.settings.get("graphics_quality", "medium"))
 	sun.shadow_enabled = (q != "low")
 	sun.directional_shadow_max_distance = 52.0
 	add_child(sun)
 
 	for ld in [
-		[Vector3(0, 3.6, 0), Color(1.0, 0.88, 0.68), 1.45, 16.0],
-		[Vector3(16, 3.0, -13), Color(1.0, 0.74, 0.36), 1.7, 9.0],
-		[Vector3(-15, 3.2, -1), Color(1.0, 0.92, 0.78), 1.25, 12.0],
-		[Vector3(0.5, 4.2, 21.8), Color(0.42, 0.88, 0.96), 1.9, 14.0]
+		[Vector3(0, 3.6, 0), Color(1.0, 0.86, 0.65), 0.95, 16.0],
+		[Vector3(16, 3.0, -13), Color(1.0, 0.74, 0.36), 1.5, 9.0],
+		[Vector3(-15, 3.2, -1), Color(1.0, 0.90, 0.75), 1.0, 12.0],
+		[Vector3(0.5, 4.2, 21.8), Color(0.42, 0.88, 0.96), 1.6, 14.0]
 	]:
 		var ol := OmniLight3D.new()
 		ol.position = ld[0]; ol.light_color = ld[1]; ol.light_energy = ld[2]; ol.omni_range = ld[3]

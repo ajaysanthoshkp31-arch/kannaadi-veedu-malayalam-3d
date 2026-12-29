@@ -51,7 +51,7 @@ func build_season_contestants(player_custom: Dictionary) -> void:
 			if player_custom.has("skills"):
 				prof["skills"] = player_custom["skills"].duplicate(true)
 			var app: Dictionary = prof["appearance"].duplicate(true)
-			for k in ["skin_tone", "face_shape", "hair_style", "hair_color", "facial_hair", "build_type", "height_scale", "clothing_style", "primary_color", "secondary_color", "accent_color"]:
+			for k in ["avatar_id", "outfit_tint", "trousers_color", "skin_tone", "face_shape", "hair_style", "hair_color", "facial_hair", "build_type", "height_scale", "clothing_style", "primary_color", "secondary_color", "accent_color"]:
 				if player_custom.has(k):
 					app[k] = player_custom[k]
 			prof["appearance"] = app

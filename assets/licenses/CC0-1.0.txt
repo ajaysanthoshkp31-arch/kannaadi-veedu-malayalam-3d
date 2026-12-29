@@ -1,0 +1,7 @@
+CC0 1.0 Universal (CC0 1.0) Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+All Poly Haven models, textures, and HDRIs listed in ASSET_MANIFEST.csv
+are dedicated to the public domain under CC0 1.0 Universal.
+Commercial use is explicitly permitted with zero attribution required.
+Source catalogue: https://polyhaven.com/license

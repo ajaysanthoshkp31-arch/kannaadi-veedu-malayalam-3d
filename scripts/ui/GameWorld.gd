@@ -302,6 +302,12 @@ func _build_hud_and_overlays() -> void:
 		if anim_name == "hug":
 			_player.play_action_anim("hug", 2.0)
 	)
+	_dialogue.speech_started.connect(func(nid: String, text_ml: String):
+		if _npcs.has(nid):
+			var npc := _npcs[nid] as NPCController
+			if npc.animator:
+				npc.animator.set_speech_text(text_ml, true)
+	)
 	_dialogue.closed.connect(func():
 		GameState.active_dialog_open = false
 		_player.set_talk_anim(false)

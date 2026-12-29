@@ -173,6 +173,7 @@ func _start_typing(full_text: String) -> void:
 	_typing_full = full_text
 	_typing_pos = 0.0
 	_lbl_text.text = ""
+	emit_signal("speech_started", _npc_id, full_text)
 
 func _process(delta: float) -> void:
 	if visible and _typing_pos < float(_typing_full.length()):

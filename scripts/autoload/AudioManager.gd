@@ -35,6 +35,20 @@ func _process(delta: float) -> void:
 		_duck_db = lerpf(_duck_db, target_duck, 1.0 - exp(-8.0 * delta))
 		_music_player.volume_db = _duck_db
 
+func get_voice_energy() -> float:
+	if _voice_player == null or not _voice_player.playing:
+		return 0.0
+	var idx: int = AudioServer.get_bus_index("Voice")
+	if idx < 0:
+		return 0.0
+	var peak_db: float = maxf(
+		AudioServer.get_bus_peak_volume_left_db(idx, 0),
+		AudioServer.get_bus_peak_volume_right_db(idx, 0)
+	)
+	if peak_db <= -60.0:
+		return 0.0
+	return clampf(db_to_linear(peak_db) * 1.9, 0.0, 1.0)
+
 func apply_audio_settings() -> void:
 	var muted: bool = bool(GameState.settings.get("muted", false))
 	_set_bus_vol("Master", float(GameState.settings.get("master_volume", 0.85)), muted)
