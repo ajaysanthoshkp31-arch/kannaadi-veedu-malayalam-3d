@@ -3,13 +3,16 @@
 An original 3D third-person Malayalam reality-show simulation game built in **Godot 4.7.2-stable** (GDScript 2.0) for **Android Landscape (1280×720)**.
 
 ## 📥 Download & Install APK (Android)
-**[Download `kannaadi-veedu-v1.0.0.apk` from Releases](https://github.com/ajaysanthoshkp31-arch/kannaadi-veedu-malayalam-3d/releases/latest/download/kannaadi-veedu-v1.0.0.apk)**
+
+- **Recommended (Modern 64-bit Android phones, `arm64-v8a`)**:  
+  **[⬇️ Download `kannaadi-veedu-v1.0.0-arm64.apk`](https://github.com/ajaysanthoshkp31-arch/kannaadi-veedu-malayalam-3d/raw/main/releases/kannaadi-veedu-v1.0.0-arm64.apk)**
+- **Older 32-bit Android phones (`armeabi-v7a`)**:  
+  **[⬇️ Download `kannaadi-veedu-v1.0.0-armv7.apk`](https://github.com/ajaysanthoshkp31-arch/kannaadi-veedu-malayalam-3d/raw/main/releases/kannaadi-veedu-v1.0.0-armv7.apk)**
 
 - Supports **Android 7.0 – Android 16** (API 24 – API 36)
-- Universal native build: **`arm64-v8a` + `armeabi-v7a`**
 - Renderer: **OpenGL ES 3.0 (`gl_compatibility`)** for smooth 30–60 FPS on mid-range phones
 - **100% offline** — no internet, no accounts, no ads, no external APIs required!
-- 16 KB memory page aligned & signed APK (`in.kannaadiveedu.realityhouse`)
+- 16 KB memory page aligned & signed Release APKs (`in.kannaadiveedu.realityhouse`)
 
 ### Quick Install Steps
 1. Tap the download link above on your Android phone.
