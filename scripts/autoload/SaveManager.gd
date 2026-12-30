@@ -95,7 +95,7 @@ func get_slot_summary_ml(slot: String = "slot1") -> String:
 	var day: int = int(data.get("season", {}).get("current_day", 1))
 	var pname: String = String(data.get("game_state", {}).get("player_customization", {}).get("name_ml", "കളിക്കാരൻ"))
 	var elim_cnt: int = data.get("game_state", {}).get("eliminated_ids", []).size()
-	return "%s • ദിവസം %d • ബാക്കി %d പേർ (v%d)" % [pname, day, 20 - elim_cnt, int(data.get("version", 1))]
+	return "%s • ദിവസം %d • ബാക്കി %d പേർ (v%d)" % [pname, day, maxi(0, ContestantRegistry.get_all_ids().size() - elim_cnt), int(data.get("version", 1))]
 
 func delete_save(slot: String) -> void:
 	var abs_p: String = ProjectSettings.globalize_path(_slot_path(slot))

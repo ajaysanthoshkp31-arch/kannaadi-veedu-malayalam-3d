@@ -22,7 +22,7 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	outer.add_child(top)
 	var title := Label.new()
-	title.text = "കണ്ണാടി വീട് — 20 മത്സരാർത്ഥികളും ചരിത്രവും"
+	title.text = "കണ്ണാടി വീട് — 10 മത്സരാർത്ഥികളും ചരിത്രവും"
 	title.add_theme_font_override("font", UITheme.get_font_bold())
 	title.add_theme_font_size_override("font_size", 24)
 	title.add_theme_color_override("font_color", UITheme.COL_GOLD)

@@ -33,7 +33,7 @@ func reset_season() -> void:
 	_time_accum = 0.0; _event_done_for_day.clear(); _task_done_for_day.clear()
 	_bg_tick_counter = 0; house_feed.clear()
 	clock_running = true
-	log_house_event("ദിവസം 1: 20 മത്സരാർത്ഥികളും കണ്ണാടി വീട്ടിൽ പ്രവേശിച്ചു!")
+	log_house_event("ദിവസം 1: 10 മത്സരാർത്ഥികളും കണ്ണാടി വീട്ടിൽ പ്രവേശിച്ചു!")
 
 func log_house_event(text_ml: String) -> void:
 	house_feed.push_front("ദിവസം %d %02d:%02d — %s" % [current_day, current_hour, current_minute, text_ml])

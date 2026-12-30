@@ -50,7 +50,7 @@ func check(cond: bool, label: String) -> void:
 
 func test_20_contestants_uniqueness() -> bool:
 	var all := ContestantRegistry.get_all_contestants()
-	check(all.size() == 20, "exactly 20 contestants loaded")
+	check(all.size() == 10, "exactly 10 contestants loaded")
 	var names := {}
 	var ids := {}
 	var archs := {}
@@ -71,7 +71,7 @@ func test_player_customization() -> bool:
 	GameState.player_customization["gender"] = "male"
 	GameState.player_customization["skin_tone"] = "#B2754C"
 	GameState.reset_new_season()
-	check(ContestantRegistry.get_all_ids().size() == 20, "still 20 contestants after custom player")
+	check(ContestantRegistry.get_all_ids().size() == 10, "still 10 contestants after custom player")
 	check(ContestantRegistry.get_display_name(GameState.PLAYER_ID) == "ആദിത്യൻ", "custom Malayalam name applied")
 	check(String(ContestantRegistry.get_appearance(GameState.PLAYER_ID)["skin_tone"]) == "#B2754C", "custom skin applied")
 	return true
@@ -205,7 +205,7 @@ func test_full_10_day_season_simulation() -> bool:
 		for n in nom["nominees"]: nominees.append(String(n))
 		VotingEngine.resolve_eviction_round(d, "", active, nominees, nom, true)
 		check(GameState.get_active_ids().size() == active.size() - 1, "day %d evicted exactly 1" % d)
-	check(GameState.get_active_ids().size() == 17, "17 contestants remain after 3 evictions")
+	check(GameState.get_active_ids().size() == 7, "7 contestants remain after 3 evictions")
 	var finalists: Array[String] = [GameState.get_active_ids()[0], GameState.get_active_ids()[1], GameState.get_active_ids()[2]]
 	var fin := VotingEngine.resolve_finale_winner("", finalists, ContestantRegistry.get_all_ids())
 	check(finalists.has(String(fin["winner_id"])), "finale jury picks a valid finalist winner")
@@ -341,7 +341,7 @@ func test_v2_save_migration_v1_to_v2() -> bool:
 func test_v3_realistic_human_avatars() -> bool:
 	var seen_avatars: Dictionary = {}
 	var all := ContestantRegistry.get_all_contestants()
-	check(all.size() == 20, "v3 has 20 contestants")
+	check(all.size() == 10, "v5.2 has 10 contestants")
 	for p in all:
 		var aid: String = String(p.get("appearance", {}).get("avatar_id", ""))
 		check(aid != "" and not seen_avatars.has(aid), "unique realistic avatar_id: " + aid)
@@ -399,7 +399,7 @@ func test_v4_skills_audit_and_live_signals() -> bool:
 	SaveManager.delete_save("future_test")
 
 	check(FileAccess.file_exists("res://.agents/skills/router/SKILL.md"), "GameDev router skill installed")
-	check(String(ProjectSettings.get_setting("application/config/version", "")) == "5.1.0", "project version set to 5.1.0")
+	check(String(ProjectSettings.get_setting("application/config/version", "")) == "5.2.0", "project version set to 5.2.0")
 	return true
 
 func test_v41_utility_ai_hysteresis_and_safe_area() -> bool:

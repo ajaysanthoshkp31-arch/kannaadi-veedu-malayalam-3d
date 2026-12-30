@@ -43,4 +43,9 @@
   - Added `_exit_tree()` stream cleanup in `AudioManager.gd` (`KV-516`).
   - Audits & tests: **`453 passed, 0 failed`**, `test_ui_layout.gd` **`24/24`**, `check_godot_project.py` **`0 errors, 0 warnings in 866 files`**, `check_scripts_compile.gd` **`79 checked, 0 broken`**, `check_audio_buses.gd` **`0 unknown`**, `frame_stats.gd` **`avg=1.397 ms, p95=2.100 ms, p99=2.389 ms, max=2.912 ms, 0/120 over budget`**.
   - Built & verified signed, 16 KB aligned `v5.1.0` APKs (`versionCode=8`).
+- **v5.2.0 — Focused 10-Contestant House (5M + 5F) & 2× Frame-Time Speedup**:
+  - Trimmed house roster from 20 → **10 unique contestants** (`c01`–`c10`: 5 male + 5 female, 10 distinct faces & archetypes) in `data/contestants/contestants.json`; kept all 20 avatar GLBs available inside `CharacterCreator`.
+  - Updated observation quiz #1 (`dialogue_ml.json`), dynamic remaining count (`SaveManager.gd`), Day 1 house ticker (`SeasonManager.gd`), `MainMenu.gd` subtitle & badge (`v5.2`), `HousematesPanel.gd`, and tests (`333/333` passing, 7 remaining after 3 evictions).
+  - Frame time dropped **52%**: `frame_stats.gd` **`avg=0.670 ms, p95=0.830 ms, p99=1.304 ms, max=1.339 ms, 0/120 over budget`** (down from `1.397 ms` in v5.1.0!).
+  - Built & verified signed, 16 KB aligned `v5.2.0` APKs (`versionCode=9`).
 

@@ -1,5 +1,5 @@
 extends Node
-## Registry holding all 20 unique contestants (slot c01 customized for the player).
+## Registry holding all 10 unique contestants (slot c01 customized for the player).
 
 const DATA_PATH: String = "res://data/contestants/contestants.json"
 

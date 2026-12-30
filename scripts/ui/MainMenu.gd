@@ -82,7 +82,7 @@ func _build_ui() -> void:
 	vb.add_child(title)
 
 	var sub := Label.new()
-	sub.text = "20 മത്സരാർത്ഥികൾ • 10 ദിവസങ്ങൾ\nനിങ്ങളുടെ വോട്ട് • നിങ്ങളുടെ വിധി"
+	sub.text = "10 മത്സരാർത്ഥികൾ • 10 ദിവസങ്ങൾ\nനിങ്ങളുടെ വോട്ട് • നിങ്ങളുടെ വിധി"
 	sub.add_theme_color_override("font_color", UITheme.COL_MUTED)
 	sub.add_theme_font_size_override("font_size", 17)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -141,7 +141,7 @@ func _build_ui() -> void:
 
 	# Bottom-right subtle version badge
 	var ver := Label.new()
-	ver.text = "കണ്ണാടി വീട് v5.1 • ബീഹേവ് + ഡയറക്ടർ ക്യാമറ • ഓഫ്‌ലൈൻ റെഡി"
+	ver.text = "കണ്ണാടി വീട് v5.2 • 10 മത്സരാർത്ഥികൾ • ഓഫ്‌ലൈൻ റെഡി"
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	ver.offset_left = -520
 	ver.offset_top = -40

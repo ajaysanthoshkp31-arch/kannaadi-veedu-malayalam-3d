@@ -1,5 +1,5 @@
 extends Node
-## v2.0 Directed 20x20 relationship matrix with 8 metrics, alliances, promises, dynamic emotions & decision explanations.
+## v5.2 Directed 10x10 relationship matrix with 8 metrics, alliances, promises, dynamic emotions & decision explanations.
 
 const METRICS: Array[String] = [
 	"friendship", "trust", "respect", "jealousy", "anger", "fear", "rivalry", "loyalty"

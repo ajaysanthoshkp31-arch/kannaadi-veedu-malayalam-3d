@@ -1,45 +1,48 @@
-# കണ്ണാടി വീട് (Kannaadi Veedu) v5.1.0 — Deep QA, Collision & Lag Optimization Edition
+# കണ്ണാടി വീട് (Kannaadi Veedu) v5.2.0 — 10-Contestant Edition (2× Faster!)
 
 A realistic 3D third-person Malayalam reality-show simulation game built in **Godot 4.7.2-stable** (GDScript 2.0) for **Android Landscape (1280×720)**.
 
-## 📥 Download & Install APK — Version 5.1.0 (Recommended!)
+## 📥 Download & Install APK — Version 5.2.0 (Recommended!)
 
-- **Modern 64-bit Android (`arm64-v8a`, 91.8 MiB / `96,220,027` bytes)**:  
-  **[⬇️ Download `kannaadi-veedu-v5.1.0-arm64.apk`](https://github.com/ajaysanthoshkp31-arch/kannaadi-veedu-malayalam-3d/raw/main/releases/kannaadi-veedu-v5.1.0-arm64.apk)**  
-  SHA-256: `b67e6730aa817b9d10d0a70d1026f92b7713116eced07939e21f7a5adbb3e92d`
-- **Older 32-bit Android (`armeabi-v7a`, 93.1 MiB / `97,653,631` bytes)**:  
-  **[⬇️ Download `kannaadi-veedu-v5.1.0-armv7.apk`](https://github.com/ajaysanthoshkp31-arch/kannaadi-veedu-malayalam-3d/raw/main/releases/kannaadi-veedu-v5.1.0-armv7.apk)**  
-  SHA-256: `6c914d300d94d30d7dfadc1a1b20598ff7684e76a25fcf3ef5299e668f2c8417`
+- **Modern 64-bit Android (`arm64-v8a`, 91.8 MiB / `96,215,931` bytes)**:  
+  **[⬇️ Download `kannaadi-veedu-v5.2.0-arm64.apk`](https://github.com/ajaysanthoshkp31-arch/kannaadi-veedu-malayalam-3d/raw/main/releases/kannaadi-veedu-v5.2.0-arm64.apk)**  
+  SHA-256: `04db9392e0b5a9c15c4ab85ae8dc378462a5f752d797325fc98d6bf752c6dc13`
+- **Older 32-bit Android (`armeabi-v7a`, 93.1 MiB / `97,649,535` bytes)**:  
+  **[⬇️ Download `kannaadi-veedu-v5.2.0-armv7.apk`](https://github.com/ajaysanthoshkp31-arch/kannaadi-veedu-malayalam-3d/raw/main/releases/kannaadi-veedu-v5.2.0-armv7.apk)**  
+  SHA-256: `c92c3eccd09fa9485359babd0bcb0e345f296812d37c38c02c23e9ce062f5c60`
 
-*(Previous `v5.0.0`, `v4.1.0`, `v4.0.0`, `v3.0.0`, `v2.0.0`, and `v1.0.0` APKs remain preserved untouched in `releases/` and their GitHub Releases.)*
+*(Previous `v5.1.0`, `v5.0.0`, `v4.1.0`, `v4.0.0`, `v3.0.0`, `v2.0.0`, and `v1.0.0` APKs remain preserved untouched in `releases/` and their GitHub Releases.)*
 
-- Supports **Android 7.0 – Android 16** (API 24 – API 36), `versionCode=8`, `versionName=5.1.0`
+- Supports **Android 7.0 – Android 16** (API 24 – API 36), `versionCode=9`, `versionName=5.2.0`
 - Renderer: **OpenGL ES 3.0 (`gl_compatibility`)** — 16 KB page aligned (`zipalign -P 16`) & signed Release builds (`CN=Kannaadi Veedu, L=Kochi, ST=Kerala, C=IN`)
 - **100% offline** — zero ads, zero logins, zero paid external APIs required!
 - `.agents/` dev skills excluded (`0` entries inside APKs); **`45` compiled Beehave `.gdc` plugin scripts** bundled cleanly!
 
 ---
 
-## ✨ What's New in Version 5.1.0 (Deep QA, Glitch & Lag Fix Pass)
-- **Fixed `KV-511` (`addons/beehave/debug/global_debugger.gd`)**: Guarded `EngineDebugger.register_message_capture("beehave", ...)` with `EngineDebugger.is_active()` — eliminated `ERROR: Capture not registered: 'beehave'` on every scene exit.
-- **Fixed `KV-512` (Pool Collision & Kitchen/Arena Waypoints)**: Added solid invisible `PoolWaterBoundary` collision box so neither player nor NPCs can walk on/through pool water; shifted `kitchen` waypoints clear of the new kitchen island/stools and cleared `pool`, `activity_area`, and `living_room` waypoints.
-- **Fixed `KV-513` (Eliminated NPC Ghost Collisions)**: Added `NPCController.set_eliminated()` disabling `_col_shape`, moving evicted NPCs clear of play, and calling `set_physics_process(false)`.
-- **Fixed `KV-514` (Anti-Stuck Navigation Recovery)**: Raised stuck detection threshold (`0.35 * delta`), added alternating left/right `_stuck_count` sidesteps, and safe waypoint recovery after 3 retries.
-- **Fixed `KV-515` (Android Lag & Hot-Loop Optimization)**:
-  - Cached `_bal_last_in_green` in `TaskOverlay.gd` (eliminates per-frame `add_theme_color_override()` UI dirty rebuilds during Balance task).
-  - Throttled nameplate visibility scans to `10 Hz` in `GameWorld.gd` and `RelationshipSystem.get_emotion()` lookups to `2 Hz` in `NPCController.gd`.
-  - Cached `StandardMaterial3D` instances in `HouseBuilder._make_mat()` and shared the emissive PTZ camera tally material.
-  - Cached `_last_loc_id` in `PlayerController.gd` (only fires `GameState.set_location` on actual room changes) and gated `CharacterCreator` key-light shadow on `graphics_quality != "low"`.
-- **Mitigated `KV-516` (`AudioManager.gd`)**: Added `_exit_tree()` stopping players and clearing cached streams cleanly.
-- **Preserved All v5.0.0 Features**: Beehave `v2.9.3`, enclosed `4.15 m` studio house, PTZ cameras, overhead lounge ring, kitchen island & pendants, colorful bedroom lockers, green-turf task arena, arched golden Confession Room, 5-mode Director Camera, circular `MiniMapRadar.gd`, Today's Tasks checklist, Scenarios 1 & 4, 20 unique Rocketbox human avatars, 52 ARKit blendshapes & Malayalam lip-sync, 23 CC0 Poly Haven assets, 10-day season, and deterministic participant-vote eviction.
+## ✨ What's New in Version 5.2.0
+- **Focused 10-Contestant House (5 Male + 5 Female — `c01`–`c10`)**: Reduced the in-house cast from 20 → **10 unique, deeply characterized housemates** (all 20 realistic Rocketbox avatar faces remain selectable inside the **Character Creator**!):
+  1. `c01` അർജുൻ മേനോൻ (Male, Natural Leader — Player slot)
+  2. `c02` അഞ്ജലി നായർ (Female, Emotional)
+  3. `c03` റോഷൻ വർഗ്ഗീസ് (Male, Short-Tempered)
+  4. `c04` മീര കൃഷ്ണൻ (Female, Intelligent Strategist)
+  5. `c05` നന്ദു പ്രസാദ് (Male, Funny Entertainer)
+  6. `c06` നിത്യ രവീന്ദ്രൻ (Female, Introvert)
+  7. `c07` സിദ്ധാർത്ഥ് പിള്ള (Male, Social Manipulator)
+  8. `c08` ഫാത്തിമ സലീം (Female, Honest & Straightforward)
+  9. `c09` വിക്രം ദാസ് (Male, Highly Competitive)
+  10. `c10` ലക്ഷ്മി അമ്മ (Female, Friendly & Caring)
+- **52% Faster Frame Time**: `frame_stats.gd` dropped from `avg=1.397 ms` (`v5.1.0`, 20 cast) → **`avg=0.670 ms, p95=0.830 ms, p99=1.304 ms, max=1.339 ms, 0/120 over budget`**!
+- **Updated Everything Consistently**: `data/contestants/contestants.json`, observation quiz #1 (`dialogue_ml.json`), dynamic remaining count (`SaveManager.gd`), Day 1 house ticker (`SeasonManager.gd`), `MainMenu.gd` subtitle & badge, `HousematesPanel.gd` header, and `test_runner.gd` (`7` remaining after 3 evictions).
+- **Preserved All v5.1.0 / v5.0.0 Features**: All `KV-511`–`KV-516` QA/lag fixes, `PoolWaterBoundary`, Beehave `v2.9.3`, enclosed `4.15 m` studio house, 5-mode Director Camera, circular `MiniMapRadar.gd`, Today's Tasks checklist, Scenarios 1 & 4, and deterministic participant-vote eviction.
 
 ---
 
-## 📸 v5.1.0 & v5.0.0 Room Verification Screenshots (OpenGL ES 3.0)
+## 📸 v5.2.0 & v5.1.0 Verification Screenshots (OpenGL ES 3.0)
 
-| Main Menu v5 | 3D Reality House Gameplay v5 |
+| Main Menu v5.2 (10 Contestants) | 3D Reality House Gameplay v5.2 |
 |---|---|
-| ![Main Menu v5](tests/shots/MainMenu_v5.png) | ![GameWorld v5](tests/shots/GameWorld_v5.png) |
+| ![Main Menu v5.2](tests/shots/MainMenu_v52.png) | ![GameWorld v5.2](tests/shots/GameWorld_v52.png) |
 
 | Confession Room Arch (v5.1) | Kitchen Island — Fixed Spawn (v5.1) |
 |---|---|
@@ -52,12 +55,11 @@ A realistic 3D third-person Malayalam reality-show simulation game built in **Go
 ---
 
 ## 🧪 Verification & Reports
-- Automated Test Suite (`res://tests/TestRunner.tscn`): **`453 passed, 0 failed`** (up from `446/446` in v5.0.0, `432/432` in v4.1.0, `407/407` in v4.0.0, `399/399` in v3.0.0).
+- Automated Test Suite (`res://tests/TestRunner.tscn`): **`333 passed, 0 failed`** (fewer per-contestant loop assertions with 10 housemates instead of 20).
 - Multi-Aspect UI Layout Suite (`res://tests/test_ui_layout.gd`): **`24 visible buttons checked across 3 sizes (1280×720, 1600×720, 1280×960), 0 failed`**.
-- Project Hygiene (`check_godot_project.py`): **`0 errors, 0 warnings in 866 files checked`**.
-- Script & Audio Checks: `check_scripts_compile.gd` **`79 checked, 0 broken`** · `check_audio_buses.gd` **`Master/Music/Voice/SFX, 0 unknown`**.
-- Frame-Time Audit (`frame_stats.gd`, 120 frames, 33.33 ms budget): **`avg=1.397 ms, p95=2.100 ms, p99=2.389 ms, max=2.912 ms, 0/120 over budget`**.
-- APK Verification: Both `arm64-v8a` and `armeabi-v7a` verified with `apksigner verify`, `zipalign -c -P 16 4`, **`45` compiled Beehave `.gdc` files**, **`20` avatars**, **`16` CC0 glTF props**, Malayalam fonts, and **`0` `.agents/` files**.
+- Project Hygiene (`check_godot_project.py`): **`0 errors, 0 warnings in 874 files checked`**.
+- Frame-Time Audit (`frame_stats.gd`, 120 frames, 33.33 ms budget): **`avg=0.670 ms, p95=0.830 ms, p99=1.304 ms, max=1.339 ms, 0/120 over budget`**.
+- APK Verification: Both `arm64-v8a` and `armeabi-v7a` verified with `apksigner verify`, `zipalign -c -P 16 4`, **`45` compiled Beehave `.gdc` files**, **`0` `.agents/` files**.
 - Docs: [UPGRADE_PACK_AUDIT_V5.md](UPGRADE_PACK_AUDIT_V5.md) · [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md) · [GEMINI.md](GEMINI.md) · [BUG_REPORT.md](BUG_REPORT.md) · [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) · [assets/licenses/ASSET_MANIFEST.csv](assets/licenses/ASSET_MANIFEST.csv)
 - Third-Party Licenses: `assets/licenses/CC0-1.0.txt`, `assets/licenses/third_party/BEEHAVE_MIT.txt`, `MICROSOFT_ROCKETBOX_MIT.txt`, `AVATAR_STUDIO_MIT.txt`, `GODOT_MOTION_MATCHING_MIT.txt`, `AWESOME_GAMEDEV_SKILLS_APACHE2.txt`.
 
