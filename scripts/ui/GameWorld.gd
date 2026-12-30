@@ -431,7 +431,7 @@ func _build_hud_and_overlays() -> void:
 		if eid == GameState.PLAYER_ID:
 			get_tree().change_scene_to_file("res://scenes/main/MainMenu.tscn")
 		elif _npcs.has(eid):
-			(_npcs[eid] as NPCController).visible = false
+			(_npcs[eid] as NPCController).set_eliminated()
 		_refresh_day_event_btn()
 	)
 	_ui_root.add_child(_voting_ui)
@@ -447,10 +447,10 @@ func _process(delta: float) -> void:
 		return
 
 	_scan_nearby_interactables()
-	_update_nameplate_visibility()
 	_radar_accum += delta
 	if _radar and _radar_accum >= 0.1:
 		_radar_accum = 0.0
+		_update_nameplate_visibility()
 		var dots: Array = []
 		for cid in _npcs.keys():
 			var npc: NPCController = _npcs[cid]

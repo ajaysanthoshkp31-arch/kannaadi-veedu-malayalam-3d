@@ -26,6 +26,7 @@ var _bal_hold: float = 0.0
 var _bal_bar: ProgressBar
 var _bal_info: Label
 var _bal_push: float = 0.0
+var _bal_last_in_green: int = -1
 
 # Observation Quiz state
 var _quiz_idx: int = 0
@@ -152,7 +153,7 @@ func _on_mem_press(idx: int, _col: Color) -> void:
 # === TASK 2: BALANCE ENDURANCE ===
 func _start_balance_task() -> void:
 	_clear()
-	_bal_pos = 0.0; _bal_vel = 0.0; _bal_time = 0.0; _bal_hold = 0.0; _bal_push = 0.0
+	_bal_pos = 0.0; _bal_vel = 0.0; _bal_time = 0.0; _bal_hold = 0.0; _bal_push = 0.0; _bal_last_in_green = -1
 	_bal_active = true
 	_bal_info = Label.new()
 	_bal_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -200,7 +201,10 @@ func _process(delta: float) -> void:
 	if in_green:
 		_bal_hold += delta
 	_bal_info.text = "സമയം: %.1f / 12.0s  •  പച്ച മേഖലയിൽ: %.1fs" % [_bal_time, _bal_hold]
-	_bal_info.add_theme_color_override("font_color", UITheme.COL_GREEN if in_green else UITheme.COL_RED)
+	var ig_i: int = 1 if in_green else 0
+	if ig_i != _bal_last_in_green:
+		_bal_last_in_green = ig_i
+		_bal_info.add_theme_color_override("font_color", UITheme.COL_GREEN if in_green else UITheme.COL_RED)
 	if _bal_time >= 12.0:
 		_bal_active = false
 		var score: float = clampf((_bal_hold / 12.0) * 100.0, 15.0, 100.0)

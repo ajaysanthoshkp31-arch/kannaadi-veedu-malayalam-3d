@@ -20,17 +20,17 @@ static var ROOM_RECTS: Dictionary = {
 }
 
 static var ROOM_WAYPOINTS: Dictionary = {
-	"living_room": [Vector3(-4.0, 0, 2.2), Vector3(0.0, 0, 2.8), Vector3(4.0, 0, 2.2), Vector3(-2.0, 0, -1.6), Vector3(2.4, 0, -1.6)],
-	"kitchen": [Vector3(-15.0, 0, 0.5), Vector3(-13.2, 0, -1.5), Vector3(-15.5, 0, 3.0)],
+	"living_room": [Vector3(-4.6, 0, 2.6), Vector3(0.0, 0, 2.8), Vector3(4.6, 0, 2.6), Vector3(-1.4, 0, -1.4), Vector3(1.4, 0, -1.4)],
+	"kitchen": [Vector3(-14.5, 0, 2.2), Vector3(-16.5, 0, 2.8), Vector3(-13.8, 0, -3.2)],
 	"dining": [Vector3(-15.0, 0, 9.6), Vector3(-12.2, 0, 12.2), Vector3(-17.8, 0, 12.2)],
 	"bedroom_a": [Vector3(-14.0, 0, -10.5), Vector3(-11.0, 0, -12.0), Vector3(-17.0, 0, -12.0)],
 	"bedroom_b": [Vector3(-2.0, 0, -10.5), Vector3(1.0, 0, -12.0), Vector3(-5.0, 0, -12.0)],
 	"bathroom": [Vector3(8.0, 0, -11.5), Vector3(6.5, 0, -9.5)],
 	"confession_room": [Vector3(16.0, 0, -10.8)],
-	"activity_area": [Vector3(14.5, 0, -2.0), Vector3(15.5, 0, 2.5), Vector3(12.2, 0, 0.5)],
+	"activity_area": [Vector3(15.0, 0, -2.5), Vector3(15.2, 0, 3.2), Vector3(12.4, 0, 1.4)],
 	"garden": [Vector3(-4.5, 0, 10.5), Vector3(-2.2, 0, 13.5), Vector3(-6.0, 0, 14.0)],
 	"main_entrance": [Vector3(4.0, 0, 10.5), Vector3(4.0, 0, 14.2)],
-	"pool": [Vector3(11.8, 0, 9.0), Vector3(11.8, 0, 14.5), Vector3(15.0, 0, 8.6)],
+	"pool": [Vector3(14.5, 0, 8.6), Vector3(17.2, 0, 8.6), Vector3(15.2, 0, 15.6)],
 	"nomination_area": [Vector3(-14.0, 0, 20.5), Vector3(-11.0, 0, 22.0), Vector3(-17.0, 0, 22.0)],
 	"elimination_stage": [Vector3(0.0, 0, 20.0), Vector3(-3.5, 0, 21.5), Vector3(3.5, 0, 21.5)]
 }
@@ -196,9 +196,15 @@ func _init_materials() -> void:
 	_mat_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat_glass.roughness = 0.08; _mat_glass.metallic = 0.12
 
+var _mat_cache: Dictionary = {}
+
 func _make_mat(col: Color, rough: float = 0.72, metal: float = 0.0) -> StandardMaterial3D:
+	var key: String = "%d_%d_%d" % [col.to_rgba32(), int(round(rough * 100.0)), int(round(metal * 100.0))]
+	if _mat_cache.has(key):
+		return _mat_cache[key]
 	var m := StandardMaterial3D.new()
 	m.albedo_color = col; m.roughness = rough; m.metallic = metal
+	_mat_cache[key] = m
 	return m
 
 func _box(pos: Vector3, size: Vector3, mat: Material, collide: bool = true, nm: String = "") -> Node3D:
@@ -267,7 +273,12 @@ func _add_ptz_camera(pos: Vector3, rot_y_deg: float = 0.0) -> void:
 	var lens := MeshInstance3D.new(); var lm := CylinderMesh.new(); lm.top_radius = 0.06; lm.bottom_radius = 0.06; lm.height = 0.12
 	lens.mesh = lm; lens.material_override = _mat_glass; lens.rotation_degrees = Vector3(90, 0, 0); lens.position = Vector3(0, 0, 0.18); holder.add_child(lens)
 	var tally := MeshInstance3D.new(); var tm := SphereMesh.new(); tm.radius = 0.025; tm.height = 0.05
-	tally.mesh = tm; tally.material_override = _make_mat(Color(1.0, 0.16, 0.16), 0.25); (tally.material_override as StandardMaterial3D).emission_enabled = true; (tally.material_override as StandardMaterial3D).emission = Color(1.0, 0.16, 0.16); (tally.material_override as StandardMaterial3D).emission_energy_multiplier = 2.0
+	var tally_mat := _make_mat(Color(1.0, 0.16, 0.16), 0.25)
+	if not tally_mat.emission_enabled:
+		tally_mat.emission_enabled = true
+		tally_mat.emission = Color(1.0, 0.16, 0.16)
+		tally_mat.emission_energy_multiplier = 2.0
+	tally.mesh = tm; tally.material_override = tally_mat
 	tally.position = Vector3(0.08, 0.07, 0.15); holder.add_child(tally)
 
 func _build_perimeter_and_walls() -> void:
@@ -524,6 +535,11 @@ void fragment() {
 """
 	water_mat.shader = sh
 	_box(Vector3(15.2, 0.22, 12.2), Vector3(5.8, 0.06, 4.4), water_mat, false)
+	# Solid safety barrier preventing player & NPCs from walking onto/through pool water
+	var pool_col := StaticBody3D.new(); pool_col.name = "PoolWaterBoundary"
+	pool_col.position = Vector3(15.2, 0.7, 12.2)
+	var pcs := CollisionShape3D.new(); var psh := BoxShape3D.new(); psh.size = Vector3(5.8, 1.4, 4.4)
+	pcs.shape = psh; pool_col.add_child(pcs); add_child(pool_col)
 	_box(Vector3(11.4, 1.15, 12.2), Vector3(0.08, 2.2, 0.08), _mat_dark, false)
 	var umb := MeshInstance3D.new(); var um := CylinderMesh.new()
 	um.bottom_radius = 1.4; um.top_radius = 0.08; um.height = 0.55; um.radial_segments = 14

@@ -35,4 +35,12 @@
   - Polished `KV-502` (pouf placement clear of MainMenu showcase avatars, header sign height, `◉` crisp glyph).
   - Audits & tests: **`446 passed, 0 failed`**, `test_ui_layout.gd` **`24/24` across 3 aspect ratios**, `check_godot_project.py` **`0 errors, 0 warnings in 862 files`**, `frame_stats.gd` **`avg=1.229 ms, p95=1.431 ms, p99=2.022 ms, max=2.190 ms, 0/120 over budget`**.
   - Built & verified signed, 16 KB aligned `v5.0.0` APKs (`versionCode=7`, `45` compiled Beehave `.gdc` files, `0` `.agents/` entries, `20` avatars, `16` CC0 glTF props).
+- **v5.1.0 — Deep QA, Glitch, Collision & Lag Optimization Pass**:
+  - Fixed Beehave `Capture not registered: 'beehave'` exit error (`KV-511`).
+  - Added solid `PoolWaterBoundary` collision box preventing walking onto/through pool water + fixed `kitchen` island spawn clipping and `pool`/`activity_area`/`living_room` waypoints (`KV-512`), verified visually in `Room_Kitchen_v51.png`, `Room_Pool_v51.png`, `Room_Confession_v51.png`, and `Room_Arena_v51.png`.
+  - Fixed ghost collision capsules and wasted physics on eliminated NPCs (`set_eliminated()`, `KV-513`) and upgraded alternating left/right + waypoint-recovery anti-stuck logic (`KV-514`).
+  - Eliminated Android hot-loop lag (`KV-515`): cached `_bal_last_in_green` in `TaskOverlay.gd`, moved nameplate scans to `10 Hz` in `GameWorld.gd`, throttled `get_emotion()` to `2 Hz` in `NPCController.gd`, cached `_make_mat()` + shared PTZ tally material in `HouseBuilder.gd`, cached `_last_loc_id` in `PlayerController.gd`, and gated `CharacterCreator` shadow on `graphics_quality != "low"`.
+  - Added `_exit_tree()` stream cleanup in `AudioManager.gd` (`KV-516`).
+  - Audits & tests: **`453 passed, 0 failed`**, `test_ui_layout.gd` **`24/24`**, `check_godot_project.py` **`0 errors, 0 warnings in 866 files`**, `check_scripts_compile.gd` **`79 checked, 0 broken`**, `check_audio_buses.gd` **`0 unknown`**, `frame_stats.gd` **`avg=1.397 ms, p95=2.100 ms, p99=2.389 ms, max=2.912 ms, 0/120 over budget`**.
+  - Built & verified signed, 16 KB aligned `v5.1.0` APKs (`versionCode=8`).
 

@@ -28,7 +28,8 @@ func _ready() -> void:
 		"test_v3_realistic_human_avatars",
 		"test_v4_skills_audit_and_live_signals",
 		"test_v41_utility_ai_hysteresis_and_safe_area",
-		"test_v5_upgrade_pack_beehave_director_and_radar"
+		"test_v5_upgrade_pack_beehave_director_and_radar",
+		"test_v51_deep_qa_fixes"
 	]
 	for t in tests:
 		var ok = call(t)
@@ -398,7 +399,7 @@ func test_v4_skills_audit_and_live_signals() -> bool:
 	SaveManager.delete_save("future_test")
 
 	check(FileAccess.file_exists("res://.agents/skills/router/SKILL.md"), "GameDev router skill installed")
-	check(String(ProjectSettings.get_setting("application/config/version", "")) == "5.0.0", "project version set to 5.0.0")
+	check(String(ProjectSettings.get_setting("application/config/version", "")) == "5.1.0", "project version set to 5.1.0")
 	return true
 
 func test_v41_utility_ai_hysteresis_and_safe_area() -> bool:
@@ -505,4 +506,33 @@ func test_v5_upgrade_pack_beehave_director_and_radar() -> bool:
 	check(radar.npc_dots.size() == 2, "MiniMapRadar tracks active NPC dots")
 	radar.free()
 	return true
+
+func test_v51_deep_qa_fixes() -> bool:
+	# 1. PoolWaterBoundary solid collision exists (prevents walking through pool water)
+	var h := HouseBuilder.new()
+	h.build_house()
+	var pool_col := h.get_node_or_null("PoolWaterBoundary") as StaticBody3D
+	check(pool_col != null, "PoolWaterBoundary StaticBody3D exists")
+	# 2. _make_mat() caches and reuses identical StandardMaterial3D objects
+	var m1 := h._make_mat(Color(0.2, 0.4, 0.6), 0.5, 0.1)
+	var m2 := h._make_mat(Color(0.2, 0.4, 0.6), 0.5, 0.1)
+	check(m1 == m2, "HouseBuilder._make_mat caches identical materials")
+	check(h._mat_cache.size() < 40, "HouseBuilder material cache stays compact for mobile GPU")
+	h.free()
+
+	# 3. Eliminated NPC disables physics & collision capsule (zero ghost collisions)
+	var npc := NPCController.new()
+	add_child(npc)
+	npc.setup("c03", ContestantRegistry.get_contestant("c03"), Vector3(1, 0, 1), 0)
+	npc.set_eliminated()
+	check(not npc.visible, "Eliminated NPC hidden")
+	check(not npc.is_physics_processing(), "Eliminated NPC stops physics processing")
+	check(npc.global_position.y < -20.0, "Eliminated NPC moved clear of play area")
+	npc.queue_free()
+
+	# 4. Beehave global debugger capture guard prevents unregister errors
+	var gd_txt := FileAccess.get_file_as_string("res://addons/beehave/debug/global_debugger.gd")
+	check(gd_txt.find("EngineDebugger.is_active()") >= 0, "Beehave global_debugger guarded by EngineDebugger.is_active()")
+	return true
+
 

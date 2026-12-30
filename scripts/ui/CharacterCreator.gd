@@ -81,7 +81,7 @@ func _setup_stage() -> void:
 	key.rotation_degrees = Vector3(-24, -26, 0)
 	key.light_color = Color(1.0, 0.94, 0.86)
 	key.light_energy = 0.62
-	key.shadow_enabled = true
+	key.shadow_enabled = (String(GameState.settings.get("graphics_quality", "medium")) != "low")
 	add_child(key)
 
 	var fill := OmniLight3D.new()

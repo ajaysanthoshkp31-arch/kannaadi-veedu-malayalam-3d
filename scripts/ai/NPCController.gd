@@ -19,7 +19,10 @@ var _override_anim: String = ""
 var _override_timer: float = 0.0
 var _move_speed: float = 2.15
 var _stuck_timer: float = 0.0
+var _stuck_count: int = 0
+var _emotion_timer: float = 0.0
 var _last_pos: Vector3 = Vector3.ZERO
+var _col_shape: CollisionShape3D = null
 var _bt: BeehaveTree = null
 var _bb: Blackboard = null
 
@@ -27,10 +30,11 @@ func setup(cid: String, prof: Dictionary, spawn_pos: Vector3, idx: int) -> void:
 	contestant_id = cid; profile = prof; name = "NPC_" + cid
 	global_position = spawn_pos; _last_pos = spawn_pos; target_pos = spawn_pos
 	_decision_timer = 1.5 + float(idx) * 0.65
+	_emotion_timer = float(idx % 5) * 0.1
 
-	var cs := CollisionShape3D.new()
+	_col_shape = CollisionShape3D.new()
 	var cap := CapsuleShape3D.new(); cap.radius = 0.31; cap.height = 1.62
-	cs.shape = cap; cs.position = Vector3(0, 0.82, 0); add_child(cs)
+	_col_shape.shape = cap; _col_shape.position = Vector3(0, 0.82, 0); add_child(_col_shape)
 
 	visual_bundle = HumanoidBuilder.build(prof, false)
 	add_child(visual_bundle["root"])
@@ -47,6 +51,14 @@ func setup(cid: String, prof: Dictionary, spawn_pos: Vector3, idx: int) -> void:
 	var bt_bundle: Dictionary = ContestantBehaviorTree.attach_to(self)
 	_bt = bt_bundle["tree"]
 	_bb = bt_bundle["blackboard"]
+
+func set_eliminated() -> void:
+	visible = false
+	velocity = Vector3.ZERO
+	if _col_shape:
+		_col_shape.set_deferred("disabled", true)
+	global_position = Vector3(0.0, -50.0, 0.0)
+	set_physics_process(false)
 
 func set_talking_to_player(active: bool, face_pos: Vector3 = Vector3.ZERO) -> void:
 	_talking_to_player = active
@@ -103,15 +115,18 @@ func _pick_next_goal() -> void:
 func _physics_process(delta: float) -> void:
 	if GameState.paused: return
 	if not GameState.is_active(contestant_id):
-		visible = false; return
+		set_eliminated(); return
 
 	needs["hunger"] = maxf(0.0, float(needs["hunger"]) - 0.14 * delta)
 	needs["energy"] = maxf(0.0, float(needs["energy"]) - 0.10 * delta)
 	needs["hygiene"] = maxf(0.0, float(needs["hygiene"]) - 0.08 * delta)
 	needs["social"] = maxf(0.0, float(needs["social"]) - 0.10 * delta)
 
-	if animator:
-		animator.set_emotion(RelationshipSystem.get_emotion(contestant_id))
+	_emotion_timer -= delta
+	if _emotion_timer <= 0.0:
+		_emotion_timer = 0.5
+		if animator:
+			animator.set_emotion(RelationshipSystem.get_emotion(contestant_id))
 
 	if _override_timer > 0.0:
 		_override_timer -= delta
@@ -140,13 +155,21 @@ func _physics_process(delta: float) -> void:
 		if vroot:
 			vroot.rotation.y = lerp_angle(vroot.rotation.y, atan2(-dir.x, -dir.z), 1.0 - exp(-6.0 * delta))
 		if animator: animator.set_state("walk", 0.72)
-		if global_position.distance_to(_last_pos) < 0.06 * delta:
+		if global_position.distance_to(_last_pos) < 0.35 * delta:
 			_stuck_timer += delta
-			if _stuck_timer > 2.2:
+			if _stuck_timer > 1.8:
 				_stuck_timer = 0.0
-				target_pos = global_position + Vector3(dir.z * 2.5, 0.0, -dir.x * 2.5)
+				_stuck_count += 1
+				if _stuck_count >= 3:
+					_stuck_count = 0
+					target_pos = HouseBuilder.get_room_waypoint(current_room, _decision_timer as int)
+					global_position = target_pos + Vector3(0.0, 0.05, 0.0)
+				else:
+					var side: float = 1.0 if (_stuck_count % 2 == 1) else -1.0
+					target_pos = global_position + Vector3(dir.z * 2.4 * side, 0.0, -dir.x * 2.4 * side)
 		else:
 			_stuck_timer = 0.0
+			_stuck_count = 0
 		_last_pos = global_position
 	else:
 		velocity = Vector3.ZERO

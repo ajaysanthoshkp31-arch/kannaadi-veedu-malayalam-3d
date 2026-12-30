@@ -15,6 +15,7 @@ var is_sitting: bool = false
 var _footstep_timer: float = 0.0
 var _forced_anim: String = ""
 var _action_timer: float = 0.0
+var _last_loc_id: String = ""
 
 func setup(profile: Dictionary, cam: ThirdPersonCamera) -> void:
 	camera_rig = cam
@@ -92,7 +93,10 @@ func _physics_process(delta: float) -> void:
 
 	global_position.x = clampf(global_position.x, -19.2, 19.2)
 	global_position.z = clampf(global_position.z, -16.2, 24.0)
-	GameState.set_location(HouseBuilder.get_location_at(global_position))
+	var new_loc: String = HouseBuilder.get_location_at(global_position)
+	if new_loc != _last_loc_id:
+		_last_loc_id = new_loc
+		GameState.set_location(new_loc)
 
 	var spd: float = Vector2(velocity.x, velocity.z).length()
 	var actually_running: bool = run_now and spd > 5.0

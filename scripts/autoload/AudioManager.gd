@@ -28,6 +28,20 @@ func _ready() -> void:
 	apply_audio_settings()
 	GameState.settings_changed.connect(apply_audio_settings)
 
+func _exit_tree() -> void:
+	if _music_player:
+		_music_player.stop()
+		_music_player.stream = null
+	if _voice_player:
+		_voice_player.stop()
+		_voice_player.stream = null
+	for sp in _sfx_players:
+		if sp:
+			sp.stop()
+			sp.stream = null
+	_sfx_cache.clear()
+	_voice_cache.clear()
+
 func _process(delta: float) -> void:
 	# Smooth automatic music ducking (-9 dB) whenever Malayalam voice is playing!
 	var target_duck: float = -9.0 if _voice_player.playing else 0.0
