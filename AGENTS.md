@@ -1,5 +1,7 @@
 # കണ്ണാടി വീട് (Kannaadi Veedu) — Project Rules (AGENTS.md)
 
+For any game-development task, load the `router` skill first (`.agents/skills/router/SKILL.md`) and follow the skill it points to.
+
 ## Identity & Branding
 - Original title: **കണ്ണാടി വീട്** (*Kannaadi Veedu* — Malayalam Reality House).
 - Zero copyrighted TV branding, logos, themes, or audio recordings.

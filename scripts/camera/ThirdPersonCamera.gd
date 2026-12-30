@@ -16,8 +16,15 @@ var _spring_arm: SpringArm3D
 var _camera: Camera3D
 var _target: Node3D
 var _orbit_touch_id: int = -1
+var _trauma: float = 0.0
+var _shake_t: float = 0.0
+var _last_usec: int = 0
+
+func add_trauma(amount: float) -> void:
+	_trauma = clampf(_trauma + amount, 0.0, 1.0)
 
 func _ready() -> void:
+	_last_usec = Time.get_ticks_usec()
 	_spring_arm = SpringArm3D.new()
 	_spring_arm.name = "SpringArm3D"
 	_spring_arm.spring_length = distance
@@ -69,6 +76,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_camera((event as InputEventMouseMotion).relative.x, (event as InputEventMouseMotion).relative.y)
 
 func _physics_process(delta: float) -> void:
+	var now_u: int = Time.get_ticks_usec()
+	var real_dt: float = clampf(float(now_u - _last_usec) / 1000000.0, 0.0, 0.1)
+	_last_usec = now_u
 	if _target == null:
 		return
 	var goal: Vector3 = _target.global_position + Vector3(0, follow_height, 0)
@@ -77,3 +87,13 @@ func _physics_process(delta: float) -> void:
 	rotation_degrees = Vector3(pitch_deg, yaw_deg, 0.0)
 	_spring_arm.spring_length = lerpf(_spring_arm.spring_length, distance, k)
 	_camera.fov = lerpf(_camera.fov, _target_fov, k)
+	if _trauma > 0.001:
+		_trauma = maxf(0.0, _trauma - 1.6 * real_dt)
+		_shake_t += real_dt * 34.0
+		var str_mult: float = float(GameState.settings.get("camera_shake", 0.65))
+		var amt: float = _trauma * _trauma * 0.14 * str_mult
+		_camera.h_offset = sin(_shake_t * 1.3) * amt
+		_camera.v_offset = cos(_shake_t * 1.7) * amt * 0.7
+	else:
+		_camera.h_offset = 0.0
+		_camera.v_offset = 0.0

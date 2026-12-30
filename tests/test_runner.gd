@@ -25,7 +25,8 @@ func _ready() -> void:
 		"test_v2_dialogue_14_interactions_and_quiz",
 		"test_v2_audio_and_animation_states",
 		"test_v2_save_migration_v1_to_v2",
-		"test_v3_realistic_human_avatars"
+		"test_v3_realistic_human_avatars",
+		"test_v4_skills_audit_and_live_signals"
 	]
 	for t in tests:
 		var ok = call(t)
@@ -371,4 +372,31 @@ func test_v3_realistic_human_avatars() -> bool:
 		check(String(ob["joints"]["outfit_mode"]) == om, "outfit swap works: " + om)
 		(ob["root"] as Node3D).free()
 	return true
+
+func test_v4_skills_audit_and_live_signals() -> bool:
+	var dlg := DialogueOverlay.new()
+	check(dlg.has_signal("speech_started"), "DialogueOverlay declares speech_started signal")
+	check(dlg.has_signal("npc_reacted"), "DialogueOverlay declares npc_reacted signal")
+	check(dlg.has_signal("closed"), "DialogueOverlay declares closed signal")
+	dlg.free()
+
+	var cam := ThirdPersonCamera.new()
+	cam.add_trauma(0.5)
+	check(cam._trauma >= 0.49 and cam._trauma <= 1.0, "ThirdPersonCamera trauma clamps [0..1]")
+	cam.add_trauma(2.0)
+	check(is_equal_approx(cam._trauma, 1.0), "ThirdPersonCamera trauma capped at 1.0")
+	cam.free()
+
+	# Verify SaveManager refuses future save schema cleanly
+	var fp := "user://saves/save_future_test.json"
+	var ff := FileAccess.open(fp, FileAccess.WRITE)
+	ff.store_string(JSON.stringify({"version": 99, "game_state": {}, "contestants": {}, "memory": {}}))
+	ff.close()
+	check(not SaveManager.load_game("future_test"), "SaveManager refuses future schema v99")
+	SaveManager.delete_save("future_test")
+
+	check(FileAccess.file_exists("res://.agents/skills/router/SKILL.md"), "GameDev router skill installed")
+	check(String(ProjectSettings.get_setting("application/config/version", "")) == "4.0.0", "project version set to 4.0.0")
+	return true
+
 

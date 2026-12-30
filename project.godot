@@ -15,6 +15,8 @@ config/name_localized={
 "en": "Kannaadi Veedu",
 "ml": "കണ്ണാടി വീട്"
 }
+config/version="4.0.0"
+run/flush_stdout_on_print=true
 config/description="10-ദിവസത്തെ 3D മലയാളം റിയാലിറ്റി ഹൗസ് സിമുലേഷൻ ഗെയിം"
 run/main_scene="res://scenes/main/MainMenu.tscn"
 config/features=PackedStringArray("4.7", "Mobile")

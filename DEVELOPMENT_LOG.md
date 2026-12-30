@@ -13,3 +13,9 @@
   - Fixed critical `Outfit_formal` fallback (`KV-301`), `mixamorig_` bone naming (`KV-302`), duplicate `is_voice_playing` (`KV-303`), and CharacterCreator overflow (`KV-304`).
   - Automated tests: **`399 passed, 0 failed`** (`res://tests/TestRunner.tscn`).
   - Visually verified all 8 required demonstration shots (**A–H**) plus `MainMenu`, `GameWorld`, and `Finale` in OpenGL ES 3.0.
+- **v4.0.0 — GameDev Agent Skills Edition** (`/home/antigravity/kannaadi-veedu-v4`, backup at `/home/antigravity/kannaadi-veedu-v3-backup`):
+  - Installed all **48 official skills** (`router`, 16 Godot, 16 discipline, 9 genre, 6 workflow) from `gamedev-skills/awesome-gamedev-agent-skills` (Apache-2.0) into `.agents/skills/` and merged the router rule into `AGENTS.md`.
+  - Audited project using installed skill tools: `check_godot_project.py` (**0 errors, 0 warnings in 715 files**), `check_3d_scene.gd`, live 4-scene boot checks, and `frame_stats.gd` (**avg `1.176 ms`, p95 `1.459 ms`, p99 `1.697 ms`, `0/120` over 33.33 ms budget**).
+  - Fixed critical runtime crash `KV-401` (`DialogueOverlay.speech_started` signal missing in `GameWorld`) and UI overflow `KV-402` (7-col → 5-col Malayalam dialogue grid + proper word-wrap).
+  - Added `godot-export` release diagnostics (`config/version="4.0.0"`, `run/flush_stdout_on_print=true`, startup log), `godot-animation` smooth Tween pop-in on `DialogueOverlay`, `game-feel` real-time trauma camera shake on `ThirdPersonCamera` (respecting `camera_shake` accessibility setting), and `test_v4_skills_audit_and_live_signals()`.
+  - Automated tests: **`407 passed, 0 failed`**.

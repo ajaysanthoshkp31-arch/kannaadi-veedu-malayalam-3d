@@ -98,6 +98,7 @@ const LOCATION_NAMES_ML: Dictionary = {
 }
 
 func _ready() -> void:
+	print("Kannaadi Veedu v%s starting" % String(ProjectSettings.get_setting("application/config/version", "4.0.0")))
 	load_settings()
 
 func reset_new_season() -> void:

@@ -301,6 +301,8 @@ func _build_hud_and_overlays() -> void:
 			(_npcs[nid] as NPCController).trigger_reaction_anim(anim_name, 2.8)
 		if anim_name == "hug":
 			_player.play_action_anim("hug", 2.0)
+		elif anim_name == "argue" and _camera_rig:
+			_camera_rig.add_trauma(0.32)
 	)
 	_dialogue.speech_started.connect(func(nid: String, text_ml: String):
 		if _npcs.has(nid):
@@ -323,6 +325,7 @@ func _build_hud_and_overlays() -> void:
 	_task_ui = TaskOverlay.new()
 	_task_ui.finished.connect(func(res: Dictionary):
 		GameState.active_dialog_open = false
+		if _camera_rig: _camera_rig.add_trauma(0.22)
 		_show_toast("ചുമതല പൂർത്തിയായി!", "വിജയി: %s" % String(res["winner_name_ml"]))
 		_refresh_day_event_btn()
 	)

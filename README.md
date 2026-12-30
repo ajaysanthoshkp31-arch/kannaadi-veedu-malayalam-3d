@@ -1,35 +1,52 @@
-# കണ്ണാടി വീട് (Kannaadi Veedu) v3.0.0 — Realistic 3D Malayalam Reality House
+# കണ്ണാടി വീട് (Kannaadi Veedu) v4.0.0 — GameDev Agent Skills Edition
 
 A realistic 3D third-person Malayalam reality-show simulation game built in **Godot 4.7.2-stable** (GDScript 2.0) for **Android Landscape (1280×720)**.
 
-## 📥 Download & Install APK — Version 3.0.0 (Recommended!)
+## 📥 Download & Install APK — Version 4.0.0 (Recommended!)
 
-- **Modern 64-bit Android (`arm64-v8a`, 92 MiB)**:  
-  **[⬇️ Download `kannaadi-veedu-v3.0.0-arm64.apk`](https://github.com/ajaysanthoshkp31-arch/kannaadi-veedu-malayalam-3d/raw/main/releases/kannaadi-veedu-v3.0.0-arm64.apk)**  
-  SHA-256: `3f775765c84407c446aa5f6871b1528c3cc1cac7f5e7e02c25e28f590b15fbac`
-- **Older 32-bit Android (`armeabi-v7a`, 93 MiB)**:  
-  **[⬇️ Download `kannaadi-veedu-v3.0.0-armv7.apk`](https://github.com/ajaysanthoshkp31-arch/kannaadi-veedu-malayalam-3d/raw/main/releases/kannaadi-veedu-v3.0.0-armv7.apk)**  
-  SHA-256: `e2f701779dc2fc2804771d3120ac9fe28e9958fbb0baaa168642d6208f206ad9`
+- **Modern 64-bit Android (`arm64-v8a`, 91.6 MiB / `96,024,286` bytes)**:  
+  **[⬇️ Download `kannaadi-veedu-v4.0.0-arm64.apk`](https://github.com/ajaysanthoshkp31-arch/kannaadi-veedu-malayalam-3d/raw/main/releases/kannaadi-veedu-v4.0.0-arm64.apk)**  
+  SHA-256: `0fe60f4b3981e452a171640dec741908e72dadcfbaa9c3631fc44a667e688e92`
+- **Older 32-bit Android (`armeabi-v7a`, 92.9 MiB / `97,457,890` bytes)**:  
+  **[⬇️ Download `kannaadi-veedu-v4.0.0-armv7.apk`](https://github.com/ajaysanthoshkp31-arch/kannaadi-veedu-malayalam-3d/raw/main/releases/kannaadi-veedu-v4.0.0-armv7.apk)**  
+  SHA-256: `a44a0158542f3af4a538343c71c251e68e1f6c0a3d3ae761eccbd1bde69d0cdc`
 
-*(Previous `v2.0.0` and `v1.0.0` APKs remain preserved in `releases/` and their GitHub Releases.)*
+*(Previous `v3.0.0`, `v2.0.0`, and `v1.0.0` APKs remain preserved untouched in `releases/` and their GitHub Releases.)*
 
-- Supports **Android 7.0 – Android 16** (API 24 – API 36), `versionCode=4`, `versionName=3.0.0`
-- Renderer: **OpenGL ES 3.0 (`gl_compatibility`)** — 16 KB page aligned & signed Release builds
+- Supports **Android 7.0 – Android 16** (API 24 – API 36), `versionCode=5`, `versionName=4.0.0`
+- Renderer: **OpenGL ES 3.0 (`gl_compatibility`)** — 16 KB page aligned (`zipalign -P 16`) & signed Release builds (`CN=Kannaadi Veedu, L=Kochi, ST=Kerala, C=IN`)
 - **100% offline** — zero ads, zero logins, zero paid external APIs required!
+- `.agents/` dev skills are excluded from both exported APKs (`0` entries inside either APK).
 
 ---
 
-## ✨ What's New in Version 3.0.0
-- **20 Unique Realistic Adult Human Contestants** (replacing all procedural cartoon characters!): Rigged **Microsoft Rocketbox** (`MIT License`, via `memoriesrohit/avatar-studio`) `.glb` characters — **8 unique women + 12 unique men**, 80 Mixamo-named bones, **30 finger bones**, **real eye bones**, **52 Apple ARKit facial blendshapes**, PBR color/normal/roughness maps, and **4 swappable outfits** (`formal`, `original`, `shirt`, `tee`) with fabric-preserving color tints.
-- **Natural Motion-Captured Animation & Daily-Life State Machine** (`HumanoidAnimator.gd` v3.0 + `RealisticSkeletonModifier.gd` v3.1): **13 male + 13 female mocap clips** (`Idle`, `Walk`, `Wave`, `Talk`, `Confident`, `Argue`, `Cheer`, `Laugh`, `Drink`, `Clap`, `Think`, `Shrug`, `Phone`) + skeleton-space daily-life poses (`walk_slow`, `walk_fast`, `run`, `sit`, `sleep`, `lie`, `eat`, `cook`, `wash`, `clean`, `read`, `exercise`, `hug`, `listen`, `sad`, `cry`), foot-contact grounding, and distance-based animation LOD.
-- **52-ARKit Facial Expressions, Eye Contact & Malayalam Lip-Sync**: Real-time expressions (`angry`, `sad`, `happy`, `laugh`, `excited`, `confident`, `jealous`, `hurt`, `anxious`, `listening`, `wink`), natural blinking, eye-bone contact tracking & micro-saccades, and **Malayalam audio-RMS + vowel-aware lip-sync**.
-- **23 Verified CC0 Poly Haven House Assets**: Luxury leather sofas (`sofa_03`), round coffee table, dining table + 6 chairs, Kerala brass diya lanterns on pedestals, ceramic vase, wall clock, modern ceiling lamp, kitchen brass pot/kettle/wooden bowl, potted plants, confession armchair & vintage camera, nightstands, **6 PBR 1K texture sets**, and **sunset HDRI sky** (`bambanani_sunset_1k.hdr`).
-- **Realistic 3D Character Creator**: Live turntable studio preview with all 20 unique faces, 4 swappable outfits, trouser colors, 9 fabric tint swatches, height, facial expressions, and mocap pose previews — **100% Malayalam UI**.
-- **Android Mobile Optimization**: Deduplicated animations via shared Godot `AnimationLibrary`, stripped redundant non-head sparse morph targets, compressed textures to 512px Lossy WebP (**294 MB → 92 MiB signed APK!**).
+## ✨ What's New in Version 4.0.0 (GameDev Agent Skills Edition)
+- **48 Official GameDev Agent Skills Installed** (project-local `.agents/skills/`, Apache-2.0 from `gamedev-skills/awesome-gamedev-agent-skills`) + `router` rule merged into [AGENTS.md](AGENTS.md): `router`, 16 Godot skills, 16 discipline skills, 9 genre skills, and 6 workflow skills.
+- **Skill-Driven Audits & Fixes**:
+  - **KV-401 (Critical Runtime — Fixed!)**: Caught missing `signal speech_started(npc_id, text_ml)` in `DialogueOverlay.gd` using `performance-optimization/assets/frame_stats.gd`, which had caused a `SCRIPT ERROR` in `GameWorld._build_hud_and_overlays()`. Restored signal and added regression test `test_v4_skills_audit_and_live_signals()`.
+  - **KV-402 (High UI — Fixed!)**: Caught 7-column Malayalam dialogue button overflow on 1280×720 screens visually; rebuilt as a clean **5-column grid** (`5+5+4` across 3 rows), narrowed left speaker card to `236 px`, and enabled `autowrap_mode` + `clip_text`.
+- **Polish & Diagnostics Applied from Skills**:
+  - `godot-animation`: Smooth eased `Tween` pop-in animation on `DialogueOverlay` (kills prior tween cleanly before re-animating).
+  - `game-feel` / `camera-systems`: Real-time decaying `add_trauma()` camera shake on `ThirdPersonCamera.gd` (triggered on arguments & task completion, respecting `GameState.settings["camera_shake"]`).
+  - `godot-export`: Added `config/version="4.0.0"`, `run/flush_stdout_on_print=true`, startup version log in `GameState.gd`, and `.agents/*` exclusion in `export_presets.cfg`.
+  - Updated Main Menu badge to **കണ്ണാടി വീട് v4.0 • സ്കിൽസ് എഡിഷൻ • ഓഫ്‌ലൈൻ റെഡി**.
+- **Frame-Time Audit (`frame_stats.gd`, 120 frames, 33.33 ms budget)**: `avg=1.176 ms`, `p95=1.459 ms`, `p99=1.697 ms`, `max=2.307 ms`, **`0/120` over budget** (improved from `avg=1.296 ms`, `p95=1.669 ms`).
+- **Project Hygiene (`check_godot_project.py`)**: `0 errors, 0 warnings in 715 files checked`.
+- **Preserved All v3.0.0 Features**: 20 unique MIT-licensed Microsoft Rocketbox adult human GLBs (8F + 12M, 80 bones, 30 finger bones, eye bones, 52 ARKit blendshapes, 4 swappable outfits), 13M + 13F mocap clips, Malayalam audio-RMS & vowel-aware lip-sync, 23 CC0 Poly Haven house assets, 10-day season, persistent memories/relationships, 3 playable tasks, and deterministic participant-vote eviction.
 
 ---
 
-## 📸 Demonstration Screenshots (v3.0.0 — Rendered in OpenGL ES 3.0)
+## 📸 v4.0.0 Verification Screenshots (OpenGL ES 3.0)
+
+| Main Menu v4.0 | 3D Reality House Gameplay v4.0 |
+|---|---|
+| ![Main Menu v4](tests/shots/MainMenu_v4.png) | ![GameWorld v4](tests/shots/GameWorld_v4.png) |
+
+| Malayalam Dialogue Overlay v4.0 (5-Column Fixed Grid — KV-402) |
+|---|
+| ![Dialogue v4](tests/shots/GameWorld_Dialogue_v4.png) |
+
+## 📸 v3.0.0 Realistic Human Demonstration Gallery (Preserved)
 
 | A. Realistic Male (Stand & Walk) | B. Realistic Female (Stand & Walk) |
 |---|---|
@@ -47,18 +64,18 @@ A realistic 3D third-person Malayalam reality-show simulation game built in **Go
 |---|---|
 | ![Demo G](tests/shots/Demo_G_All_20_Contestants.png) | ![Demo H](tests/shots/Demo_H_Character_Creator.png) |
 
-| Main Menu | 3D Reality House Gameplay |
-|---|---|
-| ![Main Menu](tests/shots/MainMenu_v3.png) | ![GameWorld](tests/shots/GameWorld_v3.png) |
-
 ---
 
 ## 🧪 Verification & Reports
-- Automated Test Suite (`res://tests/TestRunner.tscn`): **`399 passed, 0 failed`**.
-- Docs: [REALISTIC_HUMAN_RESEARCH_V3.md](REALISTIC_HUMAN_RESEARCH_V3.md) · [BUG_REPORT.md](BUG_REPORT.md) · [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) · [assets/licenses/ASSET_MANIFEST.csv](assets/licenses/ASSET_MANIFEST.csv)
-- Third-Party Licenses: `assets/licenses/CC0-1.0.txt`, `assets/licenses/third_party/MICROSOFT_ROCKETBOX_MIT.txt`, `AVATAR_STUDIO_MIT.txt`, `GODOT_MOTION_MATCHING_MIT.txt`.
+- Automated Test Suite (`res://tests/TestRunner.tscn`): **`407 passed, 0 failed`** (up from `399/399` in v3.0.0).
+- Exported PCK Smoke Test (`--export-pack` + `--main-pack --quit-after 30`): **Passed** (`Kannaadi Veedu v4.0.0 starting`, clean boot).
+- APK Verification: Both `arm64-v8a` and `armeabi-v7a` verified with `apksigner verify`, `zipalign -c -P 16 4`, `20` avatars, `16` CC0 glTF props, Malayalam fonts, and **`0` `.agents/` files**.
+- Docs: [AGENTS.md](AGENTS.md) · [REALISTIC_HUMAN_RESEARCH_V3.md](REALISTIC_HUMAN_RESEARCH_V3.md) · [BUG_REPORT.md](BUG_REPORT.md) · [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) · [assets/licenses/ASSET_MANIFEST.csv](assets/licenses/ASSET_MANIFEST.csv)
+- Third-Party Licenses: `assets/licenses/CC0-1.0.txt`, `assets/licenses/third_party/MICROSOFT_ROCKETBOX_MIT.txt`, `AVATAR_STUDIO_MIT.txt`, `GODOT_MOTION_MATCHING_MIT.txt`, `AWESOME_GAMEDEV_SKILLS_APACHE2.txt`.
 
 ## Honest Known Limitations
+- Skills were installed **project-locally** into `.agents/skills/` (rather than running `npx skills add` globally) to keep the host environment clean and portable.
 - The prebuilt MIT Rocketbox GLB roster has 8 unique female + 12 unique male avatars (`c17`/`c19` updated to male profiles so all 20 faces are unique and gender-matched). Traditional Kerala saree/mundu meshes can be added in a future Blender 4.2+ / `MPFB2` pass.
 - Daily-life clips not native to Rocketbox (`sit`, `sleep`, `eat`, `cook`, `clean`, `hug`, `sad`, `cry`) are driven by procedural skeleton-space bone poses on top of the real skinned rig.
-- Real mid-range Android GPU FPS (30–60 FPS target) must be benchmarked on physical hardware.
+- Offline Malayalam voice uses `espeak-ng` (`dra/ml`) with warm broadcast EQ; studio voice recordings can be swapped in anytime.
+- `frame_stats.gd` was profiled on the VM renderer; real mid-range Android GPU FPS (30–60 FPS target) must be benchmarked on physical hardware.
