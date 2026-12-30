@@ -49,7 +49,7 @@ func _build_ui() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.theme = UITheme.get_theme()
-	cl.add_child(root)
+	UITheme.wrap_with_safe_area(cl, root)
 
 	# Left dark gradient showcase panel
 	var side := PanelContainer.new()
@@ -141,7 +141,7 @@ func _build_ui() -> void:
 
 	# Bottom-right subtle version badge
 	var ver := Label.new()
-	ver.text = "കണ്ണാടി വീട് v4.0 • സ്കിൽസ് എഡിഷൻ • ഓഫ്‌ലൈൻ റെഡി"
+	ver.text = "കണ്ണാടി വീട് v4.1 • സ്കിൽസ് എഡിഷൻ • ഓഫ്‌ലൈൻ റെഡി"
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	ver.offset_left = -520
 	ver.offset_top = -40

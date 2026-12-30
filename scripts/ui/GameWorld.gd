@@ -92,7 +92,7 @@ func _build_hud_and_overlays() -> void:
 	_ui_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui_root.theme = UITheme.get_theme()
-	cl.add_child(_ui_root)
+	UITheme.wrap_with_safe_area(cl, _ui_root)
 
 	# TOP HUD BAR
 	var top_bar := PanelContainer.new()

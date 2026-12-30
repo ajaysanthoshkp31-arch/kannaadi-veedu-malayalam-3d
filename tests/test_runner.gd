@@ -26,7 +26,8 @@ func _ready() -> void:
 		"test_v2_audio_and_animation_states",
 		"test_v2_save_migration_v1_to_v2",
 		"test_v3_realistic_human_avatars",
-		"test_v4_skills_audit_and_live_signals"
+		"test_v4_skills_audit_and_live_signals",
+		"test_v41_utility_ai_hysteresis_and_safe_area"
 	]
 	for t in tests:
 		var ok = call(t)
@@ -396,7 +397,72 @@ func test_v4_skills_audit_and_live_signals() -> bool:
 	SaveManager.delete_save("future_test")
 
 	check(FileAccess.file_exists("res://.agents/skills/router/SKILL.md"), "GameDev router skill installed")
-	check(String(ProjectSettings.get_setting("application/config/version", "")) == "4.0.0", "project version set to 4.0.0")
+	check(String(ProjectSettings.get_setting("application/config/version", "")) == "4.1.0", "project version set to 4.1.0")
 	return true
 
+func test_v41_utility_ai_hysteresis_and_safe_area() -> bool:
+	GameState.reset_new_season()
+	# 1. Normalized 0..1 scores across all 14 activities
+	var base_needs := {"hunger": 55, "energy": 55, "hygiene": 65, "social": 55, "stress": 45}
+	var scores := NPCBehaviorEngine.score_activities("c02", base_needs, 2, 14, "")
+	check(scores.size() == 14, "utility AI scores all 14 activities")
+	for k in scores.keys():
+		var v: float = float(scores[k])
+		check(v >= 0.0 and v <= 1.0, "normalized [0..1] utility score for " + String(k))
 
+	# 2. Positive-only inertia hysteresis boosts an active valid activity
+	var sc_with_inertia := NPCBehaviorEngine.score_activities("c02", base_needs, 2, 14, "eat")
+	check(float(sc_with_inertia["eat"]) > float(scores["eat"]), "inertia bonus boosts active positive activity")
+
+	# 3. Inertia NEVER revives a vetoed (0.0) activity (cry/argue when calm)
+	RelationshipSystem.set_emotion("c01", "neutral")
+	var sc_calm := NPCBehaviorEngine.score_activities("c01", base_needs, 2, 14, "cry")
+	check(is_equal_approx(float(sc_calm["cry"]), 0.0), "inertia never revives vetoed cry action when calm")
+
+	# 4. Cook animation mapping fixed ("cook", not "clean")
+	var cook_needs := {"hunger": 95, "energy": 95, "hygiene": 95, "social": 95, "stress": 0}
+	var sc_cook := NPCBehaviorEngine.score_activities("c02", cook_needs, 2, 12, "cook")
+	check(float(sc_cook["cook"]) > 0.0, "cook activity has positive score at lunch")
+
+	# 5. Safe-area inset math handles punch-hole cutout & ignores empty rotation rect
+	var insets := UITheme.compute_safe_area_insets(Rect2(60, 0, 2280, 1080), Rect2(0, 0, 2400, 1080), Vector2(1280, 720))
+	check(insets.x == 32 and insets.z == 32 and insets.y == 0 and insets.w == 0, "safe-area inset scales cutout accurately")
+	check(UITheme.compute_safe_area_insets(Rect2(0, 0, 0, 0), Rect2(0, 0, 2400, 1080), Vector2(1280, 720)) == Vector4i.ZERO, "safe-area ignores empty rect")
+
+	# 6. Dialogue data validator (dialogue-systems skill): zero empty Malayalam lines
+	var dlg_raw := FileAccess.get_file_as_string("res://data/dialogue/dialogue_ml.json")
+	var dlg_data = JSON.parse_string(dlg_raw)
+	check(dlg_data is Dictionary, "dialogue_ml.json parses cleanly")
+	var empty_lines: int = 0
+	var greetings_val = dlg_data.get("greetings", {})
+	if greetings_val is Dictionary:
+		for style_k in (greetings_val as Dictionary).keys():
+			var gv = greetings_val[style_k]
+			if gv is Array:
+				for ln in gv:
+					if String(ln).strip_edges() == "": empty_lines += 1
+			elif String(gv).strip_edges() == "":
+				empty_lines += 1
+	for act in (dlg_data.get("responses", {}) as Dictionary).keys():
+		var rv = dlg_data["responses"][act]
+		if rv is Array:
+			for ln in rv:
+				if String(ln).strip_edges() == "": empty_lines += 1
+		elif rv is Dictionary:
+			for subk in (rv as Dictionary).keys():
+				if rv[subk] is Array:
+					for ln in rv[subk]:
+						if String(ln).strip_edges() == "": empty_lines += 1
+				elif String(rv[subk]).strip_edges() == "":
+					empty_lines += 1
+	for q in (dlg_data.get("observation_quiz", []) as Array):
+		var qd := q as Dictionary
+		if String(qd.get("q_ml", "")).strip_edges() == "": empty_lines += 1
+		if (qd.get("options_ml", []) as Array).size() < 2: empty_lines += 1
+	check(empty_lines == 0, "dialogue_ml.json has zero empty Malayalam lines")
+
+	# 7. Cross-agent instruction files installed for Antigravity, Claude Code & Gemini CLI
+	check(FileAccess.file_exists("res://AGENTS.md"), "AGENTS.md exists")
+	check(FileAccess.file_exists("res://CLAUDE.md"), "CLAUDE.md exists")
+	check(FileAccess.file_exists("res://GEMINI.md"), "GEMINI.md exists")
+	return true

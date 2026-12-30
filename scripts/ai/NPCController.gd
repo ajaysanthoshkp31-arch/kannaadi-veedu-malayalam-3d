@@ -64,7 +64,7 @@ func trigger_reaction_anim(anim_name: String, dur: float = 2.6) -> void:
 	_override_timer = dur
 
 func _pick_next_goal() -> void:
-	var choice: Dictionary = NPCBehaviorEngine.choose_activity(contestant_id, needs, SeasonManager.current_day, SeasonManager.current_hour)
+	var choice: Dictionary = NPCBehaviorEngine.choose_activity(contestant_id, needs, SeasonManager.current_day, SeasonManager.current_hour, current_activity)
 	current_activity = String(choice["activity"])
 	current_room = String(choice["room"])
 	current_idle_anim = String(choice["anim"])

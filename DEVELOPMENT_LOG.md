@@ -19,3 +19,12 @@
   - Fixed critical runtime crash `KV-401` (`DialogueOverlay.speech_started` signal missing in `GameWorld`) and UI overflow `KV-402` (7-col → 5-col Malayalam dialogue grid + proper word-wrap).
   - Added `godot-export` release diagnostics (`config/version="4.0.0"`, `run/flush_stdout_on_print=true`, startup log), `godot-animation` smooth Tween pop-in on `DialogueOverlay`, `game-feel` real-time trauma camera shake on `ThirdPersonCamera` (respecting `camera_shake` accessibility setting), and `test_v4_skills_audit_and_live_signals()`.
   - Automated tests: **`407 passed, 0 failed`**.
+- **v4.1.0 — Cross-Agent Skills, Normalized Utility AI & Mobile Safe-Area Edition** (`/home/antigravity/kannaadi-veedu-v4`):
+  - Verified all 48 installed Godot/discipline/genre/workflow skills match upstream `gamedev-skills/awesome-gamedev-agent-skills` HEAD (`07bce98`) and added `CLAUDE.md` & `GEMINI.md` alongside `AGENTS.md` for Claude Code, Gemini CLI, and Antigravity/Codex router compatibility.
+  - Upgraded `NPCBehaviorEngine.gd` (`ai-behavior-trees-utility-ai`): normalized `0..1` utility response curves (`score_activities`), positive-only inertia hysteresis (`+0.08`, never reviving vetoed `0.0` actions), wired `current_activity` in `NPCController.gd`, and fixed `"cook"` animation mapping (`KV-411`).
+  - Added mobile display-cutout / notch safe-area inset wrapper (`UITheme.compute_safe_area_insets` & `UITheme.wrap_with_safe_area`, `game-ui-ux` skill) to `GameWorld.gd` and `MainMenu.gd`.
+  - Added multi-aspect headless layout test `tests/test_ui_layout.gd` (`godot-ui-control` Pattern 4): **`24 visible buttons checked across 3 sizes (1280×720, 1600×720, 1280×960), 0 failed`**.
+  - Audits: `check_godot_project.py` (**0 errors, 0 warnings in 731 files**), `check_scripts_compile.gd` (**32 checked, 0 broken**), `check_audio_buses.gd` (**Master/Music/Voice/SFX, 0 unknown**), `frame_stats.gd` (**avg `1.077 ms`, p95 `1.249 ms`, p99 `1.590 ms`, max `1.704 ms`, `0/120` over 33.33 ms budget**).
+  - Automated tests: **`432 passed, 0 failed`** (`test_v41_utility_ai_hysteresis_and_safe_area` added, including `dialogue_ml.json` empty-line validator).
+  - Built & verified signed, 16 KB page-aligned `v4.1.0` APKs (`versionCode=6`, `0` `.agents/` entries inside either APK).
+

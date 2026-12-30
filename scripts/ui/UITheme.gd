@@ -110,3 +110,46 @@ static func style_teal_button(btn: Button) -> void:
 	btn.add_theme_stylebox_override("normal", make_stylebox(Color(0.11, 0.48, 0.49, 0.96), COL_TEAL, 10, 1, 10))
 	btn.add_theme_stylebox_override("hover", make_stylebox(Color(0.16, 0.62, 0.62, 1.0), Color(0.55, 0.95, 0.92, 1.0), 10, 2, 10))
 	btn.add_theme_color_override("font_color", COL_TEXT)
+
+## Pure safe-area inset calculator (left, top, right, bottom in UI pixels) from game-ui-ux skill.
+static func compute_safe_area_insets(safe: Rect2, win: Rect2, ui_size: Vector2) -> Vector4i:
+	if not win.has_area() or ui_size.x <= 0.0 or ui_size.y <= 0.0:
+		return Vector4i.ZERO
+	var inner: Rect2 = safe.intersection(win)
+	if not inner.has_area():
+		return Vector4i.ZERO
+	var units: Vector2 = ui_size / win.size
+	var first: Vector2 = (inner.position - win.position) * units
+	var last: Vector2 = (win.end - inner.end) * units
+	return Vector4i(
+		maxi(0, ceili(first.x)),
+		maxi(0, ceili(first.y)),
+		maxi(0, ceili(last.x)),
+		maxi(0, ceili(last.y))
+	)
+
+## Wraps a full-rect UI root inside a MarginContainer that respects mobile display cutouts.
+static func wrap_with_safe_area(cl: CanvasLayer, ui_root: Control) -> MarginContainer:
+	var mc := MarginContainer.new()
+	mc.name = "SafeAreaMargin"
+	mc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+		mc.add_theme_constant_override(side, 0)
+	cl.add_child(mc)
+	mc.add_child(ui_root)
+	if OS.has_feature("mobile"):
+		var apply_cb := func():
+			if not is_instance_valid(mc):
+				return
+			var win := Rect2(DisplayServer.window_get_position(), DisplayServer.window_get_size())
+			var safe := Rect2(DisplayServer.get_display_safe_area())
+			var insets := compute_safe_area_insets(safe, win, mc.get_viewport_rect().size)
+			if insets != Vector4i.ZERO:
+				mc.add_theme_constant_override("margin_left", insets.x)
+				mc.add_theme_constant_override("margin_top", insets.y)
+				mc.add_theme_constant_override("margin_right", insets.z)
+				mc.add_theme_constant_override("margin_bottom", insets.w)
+		mc.get_viewport().size_changed.connect(apply_cb)
+		apply_cb.call_deferred()
+	return mc
