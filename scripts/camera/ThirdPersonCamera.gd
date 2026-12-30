@@ -1,6 +1,16 @@
 class_name ThirdPersonCamera
 extends Node3D
-## v2.0 Strictly third-person SpringArm3D orbit camera with smooth FOV run boost & collision safety.
+## v5.0 Third-person SpringArm3D orbit camera + Reality-TV Director Camera modes (never first-person!).
+
+enum DirectorMode { FOLLOW = 0, WIDE_LOUNGE = 1, TWO_SHOT = 2, OVER_SHOULDER = 3, CONFESSION = 4 }
+
+const MODE_LABELS_ML := {
+	DirectorMode.FOLLOW: "തേർഡ്-പേഴ്സൺ",
+	DirectorMode.WIDE_LOUNGE: "വൈഡ് ലൗഞ്ച്",
+	DirectorMode.TWO_SHOT: "ടു-ഷോട്ട്",
+	DirectorMode.OVER_SHOULDER: "ഓവർ-ഷോൾഡർ",
+	DirectorMode.CONFESSION: "കൺഫെഷൻ",
+}
 
 @export var target_path: NodePath
 @export var follow_height: float = 1.58
@@ -11,6 +21,8 @@ extends Node3D
 
 var yaw_deg: float = 0.0
 var pitch_deg: float = -16.0
+var director_mode: int = DirectorMode.FOLLOW
+var _focus_npc: Node3D = null
 var _target_fov: float = 62.0
 var _spring_arm: SpringArm3D
 var _camera: Camera3D
@@ -22,6 +34,17 @@ var _last_usec: int = 0
 
 func add_trauma(amount: float) -> void:
 	_trauma = clampf(_trauma + amount, 0.0, 1.0)
+
+func set_director_mode(mode: int, focus_npc: Node3D = null) -> void:
+	director_mode = clampi(mode, DirectorMode.FOLLOW, DirectorMode.CONFESSION)
+	_focus_npc = focus_npc
+
+func cycle_director_mode(focus_npc: Node3D = null) -> int:
+	set_director_mode((director_mode + 1) % 5, focus_npc)
+	return director_mode
+
+func get_director_label_ml() -> String:
+	return String(MODE_LABELS_ML.get(director_mode, "തേർഡ്-പേഴ്സൺ"))
 
 func _ready() -> void:
 	_last_usec = Time.get_ticks_usec()
@@ -48,9 +71,12 @@ func set_target(node: Node3D) -> void:
 		global_position = _target.global_position + Vector3(0, follow_height, 0)
 
 func set_running_feel(is_running: bool) -> void:
-	_target_fov = 68.0 if is_running else 62.0
+	if director_mode == DirectorMode.FOLLOW:
+		_target_fov = 68.0 if is_running else 62.0
 
 func rotate_camera(dx: float, dy: float) -> void:
+	if director_mode != DirectorMode.FOLLOW:
+		return
 	var sens: float = float(GameState.settings.get("camera_sensitivity", 1.0)) * 0.26
 	yaw_deg -= dx * sens
 	pitch_deg = clampf(pitch_deg - dy * sens, min_pitch_deg, max_pitch_deg)
@@ -81,12 +107,49 @@ func _physics_process(delta: float) -> void:
 	_last_usec = now_u
 	if _target == null:
 		return
+
 	var goal: Vector3 = _target.global_position + Vector3(0, follow_height, 0)
+	var goal_rot := Vector3(pitch_deg, yaw_deg, 0.0)
+	var goal_len: float = distance
+	var fov_goal: float = _target_fov
+
+	match director_mode:
+		DirectorMode.WIDE_LOUNGE:
+			goal = Vector3(0.0, 2.35, 0.2)
+			goal_rot = Vector3(-18.0, 24.0, 0.0)
+			goal_len = 8.4
+			fov_goal = 54.0
+		DirectorMode.TWO_SHOT:
+			var other_pos: Vector3 = _focus_npc.global_position if is_instance_valid(_focus_npc) else (_target.global_position + Vector3(1.4, 0, -0.4))
+			goal = (_target.global_position + other_pos) * 0.5 + Vector3(0, 1.38, 0)
+			var diff := other_pos - _target.global_position
+			var perp_yaw: float = rad_to_deg(atan2(diff.x, diff.z)) + 90.0
+			goal_rot = Vector3(-9.0, perp_yaw, 0.0)
+			goal_len = clampf(diff.length() * 1.45 + 2.2, 3.2, 5.8)
+			fov_goal = 46.0
+		DirectorMode.OVER_SHOULDER:
+			var other2: Vector3 = _focus_npc.global_position if is_instance_valid(_focus_npc) else (_target.global_position + Vector3(0, 0, -2.0))
+			var d2 := (other2 - _target.global_position).normalized()
+			goal = _target.global_position + Vector3(-d2.z * 0.42, 1.54, d2.x * 0.42)
+			goal_rot = Vector3(-8.0, rad_to_deg(atan2(-d2.x, -d2.z)), 0.0)
+			goal_len = 2.05
+			fov_goal = 50.0
+		DirectorMode.CONFESSION:
+			goal = Vector3(16.0, 1.42, -14.2)
+			goal_rot = Vector3(-7.0, 0.0, 0.0)
+			goal_len = 3.2
+			fov_goal = 42.0
+
 	var k: float = 1.0 - exp(-smooth_rate * delta)
 	global_position = global_position.lerp(goal, k)
-	rotation_degrees = Vector3(pitch_deg, yaw_deg, 0.0)
-	_spring_arm.spring_length = lerpf(_spring_arm.spring_length, distance, k)
-	_camera.fov = lerpf(_camera.fov, _target_fov, k)
+	rotation_degrees = Vector3(
+		lerpf(rotation_degrees.x, goal_rot.x, k),
+		rad_to_deg(lerp_angle(deg_to_rad(rotation_degrees.y), deg_to_rad(goal_rot.y), k)),
+		0.0
+	)
+	_spring_arm.spring_length = lerpf(_spring_arm.spring_length, goal_len, k)
+	_camera.fov = lerpf(_camera.fov, fov_goal, k)
+
 	if _trauma > 0.001:
 		_trauma = maxf(0.0, _trauma - 1.6 * real_dt)
 		_shake_t += real_dt * 34.0

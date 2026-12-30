@@ -20,6 +20,8 @@ var _override_timer: float = 0.0
 var _move_speed: float = 2.15
 var _stuck_timer: float = 0.0
 var _last_pos: Vector3 = Vector3.ZERO
+var _bt: BeehaveTree = null
+var _bb: Blackboard = null
 
 func setup(cid: String, prof: Dictionary, spawn_pos: Vector3, idx: int) -> void:
 	contestant_id = cid; profile = prof; name = "NPC_" + cid
@@ -42,6 +44,10 @@ func setup(cid: String, prof: Dictionary, spawn_pos: Vector3, idx: int) -> void:
 	name_label.modulate = Color(0.96, 0.94, 0.88); name_label.position = Vector3(0, 2.08, 0)
 	add_child(name_label)
 
+	var bt_bundle: Dictionary = ContestantBehaviorTree.attach_to(self)
+	_bt = bt_bundle["tree"]
+	_bb = bt_bundle["blackboard"]
+
 func set_talking_to_player(active: bool, face_pos: Vector3 = Vector3.ZERO) -> void:
 	_talking_to_player = active
 	if active:
@@ -62,6 +68,21 @@ func set_talking_to_player(active: bool, face_pos: Vector3 = Vector3.ZERO) -> vo
 func trigger_reaction_anim(anim_name: String, dur: float = 2.6) -> void:
 	_override_anim = anim_name
 	_override_timer = dur
+
+func _apply_activity_choice(act: String) -> void:
+	current_activity = act
+	var slot_hash: int = abs(contestant_id.hash() + SeasonManager.current_hour * 13 + SeasonManager.current_day * 31) % 24
+	match act:
+		"eat": current_room = "dining" if (slot_hash % 2 == 0) else "kitchen"; current_idle_anim = "eat"
+		"sleep": current_room = "bedroom_a" if (slot_hash % 2 == 0) else "bedroom_b"; current_idle_anim = "sleep"
+		"shower": current_room = "bathroom"; current_idle_anim = "idle"
+		_: current_room = "living_room"; current_idle_anim = "talk"
+	target_pos = HouseBuilder.get_room_waypoint(current_room, abs(contestant_id.hash() + SeasonManager.current_hour))
+	var ang: float = float(abs(contestant_id.hash()) % 12) * (TAU / 12.0)
+	target_pos += Vector3(cos(ang) * 0.95, 0.0, sin(ang) * 0.95)
+	if act == "eat": needs["hunger"] = minf(100.0, float(needs["hunger"]) + 28.0)
+	elif act == "sleep": needs["energy"] = minf(100.0, float(needs["energy"]) + 34.0)
+	elif act == "shower": needs["hygiene"] = minf(100.0, float(needs["hygiene"]) + 32.0)
 
 func _pick_next_goal() -> void:
 	var choice: Dictionary = NPCBehaviorEngine.choose_activity(contestant_id, needs, SeasonManager.current_day, SeasonManager.current_hour, current_activity)
@@ -104,7 +125,10 @@ func _physics_process(delta: float) -> void:
 	_decision_timer -= delta
 	if _decision_timer <= 0.0:
 		_decision_timer = 14.0 + float(abs(contestant_id.hash()) % 10)
-		_pick_next_goal()
+		if _bt:
+			_bt.tick()
+		else:
+			_pick_next_goal()
 
 	var diff: Vector3 = target_pos - global_position; diff.y = 0.0
 	if diff.length() > 0.55:

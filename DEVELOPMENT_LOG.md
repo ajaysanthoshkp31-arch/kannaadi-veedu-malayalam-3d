@@ -27,4 +27,12 @@
   - Audits: `check_godot_project.py` (**0 errors, 0 warnings in 731 files**), `check_scripts_compile.gd` (**32 checked, 0 broken**), `check_audio_buses.gd` (**Master/Music/Voice/SFX, 0 unknown**), `frame_stats.gd` (**avg `1.077 ms`, p95 `1.249 ms`, p99 `1.590 ms`, max `1.704 ms`, `0/120` over 33.33 ms budget**).
   - Automated tests: **`432 passed, 0 failed`** (`test_v41_utility_ai_hysteresis_and_safe_area` added, including `dialogue_ml.json` empty-line validator).
   - Built & verified signed, 16 KB page-aligned `v4.1.0` APKs (`versionCode=6`, `0` `.agents/` entries inside either APK).
+- **v5.0.0 — Upgrade Pack Edition: Beehave v2.9.3, Enclosed Reality-TV Studio, Director Camera & Mini-Map Radar** (backup at `/home/antigravity/kannaadi-veedu-v4.1-backup`):
+  - Audited all 16 files in `Kannaadi_Veedu_Upgrade_Pack_No_Current_Game_Images.zip` (`UPGRADE_PACK_AUDIT_V5.md`), confirming Godot 4.7.2 architecture and documenting Track A vs Track B (Unreal-only repos kept out of Godot!).
+  - Installed **`bitbrain/beehave` v2.9.3** (MIT, commit `773a5f6`, 45 pure GDScript files) into `addons/beehave/` (`BEEHAVE_MIT.txt`), wired reactive `ContestantBehaviorTree.gd` onto `NPCController.gd`, registered autoloads & fixed headless debugger guard (`KV-501`).
+  - Upgraded `HouseBuilder.gd` to match `house_moodboard_generated.png`: 4.15 m enclosed studio walls, warm wood slats, amber LED coves, wall-mounted PTZ studio cameras, overhead lounge cove ring & lighting truss, poufs, kitchen island + 3 stools + 3 hanging pendants, colorful bedroom lockers, circular green-turf task arena with red/blue modular blocks, and arched golden Confession Room backdrop.
+  - Upgraded `ThirdPersonCamera.gd` with 5 TV-style **Director Camera** modes (never first-person!), added procedural 2D **`MiniMapRadar.gd`**, compact **Today's Tasks** card, clean nearest-only nameplates + toggle, **Scenario 1** live lounge opening, and **Scenario 4** memory-grounded Confession Room.
+  - Polished `KV-502` (pouf placement clear of MainMenu showcase avatars, header sign height, `◉` crisp glyph).
+  - Audits & tests: **`446 passed, 0 failed`**, `test_ui_layout.gd` **`24/24` across 3 aspect ratios**, `check_godot_project.py` **`0 errors, 0 warnings in 862 files`**, `frame_stats.gd` **`avg=1.229 ms, p95=1.431 ms, p99=2.022 ms, max=2.190 ms, 0/120 over budget`**.
+  - Built & verified signed, 16 KB aligned `v5.0.0` APKs (`versionCode=7`, `45` compiled Beehave `.gdc` files, `0` `.agents/` entries, `20` avatars, `16` CC0 glTF props).
 

@@ -256,41 +256,75 @@ func _build_ground_and_floors() -> void:
 	_box(Vector3(15, 0.03, 12), Vector3(10, 0.03, 10), _mat_teak, false)
 	_box(Vector3(-3, 0.015, 21.5), Vector3(36, 0.03, 9), _make_mat(Color(0.09, 0.11, 0.16), 0.55), false)
 
+func _add_ptz_camera(pos: Vector3, rot_y_deg: float = 0.0) -> void:
+	# Compact wall-mounted studio PTZ camera housing with tally light (zero draw-call bloat)
+	var holder := Node3D.new()
+	holder.position = pos
+	holder.rotation_degrees = Vector3(0, rot_y_deg, 0)
+	add_child(holder)
+	var body := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.24, 0.16, 0.30)
+	body.mesh = bm; body.material_override = _mat_dark; holder.add_child(body)
+	var lens := MeshInstance3D.new(); var lm := CylinderMesh.new(); lm.top_radius = 0.06; lm.bottom_radius = 0.06; lm.height = 0.12
+	lens.mesh = lm; lens.material_override = _mat_glass; lens.rotation_degrees = Vector3(90, 0, 0); lens.position = Vector3(0, 0, 0.18); holder.add_child(lens)
+	var tally := MeshInstance3D.new(); var tm := SphereMesh.new(); tm.radius = 0.025; tm.height = 0.05
+	tally.mesh = tm; tally.material_override = _make_mat(Color(1.0, 0.16, 0.16), 0.25); (tally.material_override as StandardMaterial3D).emission_enabled = true; (tally.material_override as StandardMaterial3D).emission = Color(1.0, 0.16, 0.16); (tally.material_override as StandardMaterial3D).emission_energy_multiplier = 2.0
+	tally.position = Vector3(0.08, 0.07, 0.15); holder.add_child(tally)
+
 func _build_perimeter_and_walls() -> void:
-	var wh: float = 2.95; var wy: float = wh * 0.5
-	_box(Vector3(0, wy, -17.3), Vector3(41, wh, 0.4), _mat_wall_accent)
-	_box(Vector3(-20.3, wy, 0), Vector3(0.4, wh, 35), _mat_wall)
-	_box(Vector3(20.3, wy, 0), Vector3(0.4, wh, 35), _mat_wall)
-	_box(Vector3(-15, wy, 17.2), Vector3(10.5, wh, 0.35), _mat_wall)
-	_box(Vector3(15, wy, 17.2), Vector3(10.5, wh, 0.35), _mat_wall)
-	_box(Vector3(-8, wy, -12), Vector3(0.3, wh, 10), _mat_wall)
-	_box(Vector3(4, wy, -12), Vector3(0.3, wh, 10), _mat_wall)
-	_box(Vector3(12, wy, -12), Vector3(0.3, wh, 10), _mat_wall_accent)
-	_box(Vector3(-17.5, wy, -7), Vector3(5, wh, 0.28), _mat_wall)
-	_box(Vector3(-5.5, wy, -7), Vector3(5, wh, 0.28), _mat_wall)
-	_box(Vector3(1.5, wy, -7), Vector3(4, wh, 0.28), _mat_wall)
-	_box(Vector3(13.5, wy, -7), Vector3(2.8, wh, 0.28), _mat_glass)
-	_box(Vector3(18.5, wy, -7), Vector3(2.8, wh, 0.28), _mat_glass)
-	_box(Vector3(-10, wy * 0.85, -3.5), Vector3(0.25, wh * 0.85, 5), _mat_wall)
-	_box(Vector3(10, wy * 0.85, -3.5), Vector3(0.25, wh * 0.85, 5), _mat_wall_accent)
-	_box(Vector3(0, 2.82, -17.06), Vector3(40.2, 0.14, 0.14), _mat_gold, false)
-	_box(Vector3(0, 0.10, -17.06), Vector3(40.2, 0.20, 0.12), _mat_teak, false)
+	# v5.0 Tall enclosed reality-TV studio walls (4.15m) with wood slat accents, LED coves & teal/gold trim!
+	var wh: float = 4.15; var wy: float = wh * 0.5
+	_box(Vector3(0, wy, -17.3), Vector3(41, wh, 0.42), _mat_wall_accent)
+	_box(Vector3(-20.3, wy, 0), Vector3(0.42, wh, 35), _mat_wall)
+	_box(Vector3(20.3, wy, 0), Vector3(0.42, wh, 35), _mat_wall)
+	_box(Vector3(-15, wy, 17.2), Vector3(10.5, wh, 0.36), _mat_wall)
+	_box(Vector3(15, wy, 17.2), Vector3(10.5, wh, 0.36), _mat_wall)
+	_box(Vector3(-8, wy, -12), Vector3(0.32, wh, 10), _mat_wall)
+	_box(Vector3(4, wy, -12), Vector3(0.32, wh, 10), _mat_wall)
+	_box(Vector3(12, wy, -12), Vector3(0.32, wh, 10), _mat_wall_accent)
+	_box(Vector3(-17.5, wy, -7), Vector3(5, wh, 0.30), _mat_wall)
+	_box(Vector3(-5.5, wy, -7), Vector3(5, wh, 0.30), _mat_wall)
+	_box(Vector3(1.5, wy, -7), Vector3(4, wh, 0.30), _mat_wall)
+	_box(Vector3(13.5, wy, -7), Vector3(2.8, wh, 0.30), _mat_glass)
+	_box(Vector3(18.5, wy, -7), Vector3(2.8, wh, 0.30), _mat_glass)
+	_box(Vector3(-10, wy * 0.72, -3.5), Vector3(0.26, wh * 0.72, 5), _mat_wall)
+	_box(Vector3(10, wy * 0.72, -3.5), Vector3(0.26, wh * 0.72, 5), _mat_wall_accent)
+	# Warm wood slat decorative ribs & glowing amber LED cove strips along north studio wall
+	for sx in range(-18, 19, 3):
+		_box(Vector3(float(sx), wy, -17.02), Vector3(0.28, wh - 0.3, 0.14), _mat_teak, false)
+	_box(Vector3(0, 3.92, -17.02), Vector3(40.2, 0.12, 0.14), _mat_gold_glow, false)
+	_box(Vector3(0, 0.12, -17.02), Vector3(40.2, 0.24, 0.14), _mat_teak, false)
+	# Side crown trim & vertical teal architectural pillars framing living room
+	_box(Vector3(-19.98, 3.92, 0), Vector3(0.12, 0.12, 34.0), _mat_gold_glow, false)
+	_box(Vector3(19.98, 3.92, 0), Vector3(0.12, 0.12, 34.0), _mat_gold_glow, false)
+	for px in [-9.6, 9.6]:
+		_box(Vector3(px, wy, -6.95), Vector3(0.45, wh, 0.45), _mat_wall_accent, false)
+		_box(Vector3(px, wy, -6.70), Vector3(0.10, wh - 0.4, 0.08), _mat_gold_glow, false)
+	# Discreet reality-TV PTZ wall cameras
+	_add_ptz_camera(Vector3(-7.6, 3.25, -6.55), 32.0)
+	_add_ptz_camera(Vector3(7.6, 3.25, -6.55), -32.0)
+	_add_ptz_camera(Vector3(-19.8, 3.15, -3.5), 90.0)
+	_add_ptz_camera(Vector3(19.8, 3.15, 2.5), -90.0)
 
 func _build_living_room() -> void:
-	# Ornate woven rug centerpiece
+	# Ornate woven rug centerpiece + teal floor border
 	_box(Vector3(0, 0.048, 0.5), Vector3(8.6, 0.025, 6.2), _mat_rug, false)
+	_box(Vector3(0, 0.042, 0.5), Vector3(9.4, 0.018, 7.0), _make_mat(Color(0.08, 0.28, 0.32), 0.72), false)
 
-	# REAL CC0 Poly Haven Luxury Sofas (U-shaped reality lounge, real-world ~2.7m scale!)
+	# REAL CC0 Poly Haven Luxury Sofas (U-shaped reality lounge)
 	_place_gltf("res://assets/furniture/sofa_03/sofa_03_1k.gltf", Vector3(0.0, 0.04, -2.55), 0.0, 1.0, Vector3(2.7, 0.9, 0.95))
 	_place_gltf("res://assets/furniture/sofa_03/sofa_03_1k.gltf", Vector3(-3.05, 0.04, -0.05), 90.0, 0.92, Vector3(2.5, 0.9, 0.88))
 	_place_gltf("res://assets/furniture/sofa_03/sofa_03_1k.gltf", Vector3(3.05, 0.04, -0.05), -90.0, 0.92, Vector3(2.5, 0.9, 0.88))
+	# Accent throw poufs matching house_moodboard_generated.png (clear of showcase avatars & walkways)
+	for pf in [[Vector3(-2.45, 0.22, 2.25), Color(0.88, 0.66, 0.14)], [Vector3(2.45, 0.22, 2.25), Color(0.10, 0.42, 0.46)]]:
+		var pouf := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.36; pm.bottom_radius = 0.38; pm.height = 0.40; pm.radial_segments = 16
+		pouf.mesh = pm; pouf.material_override = _make_mat(pf[1], 0.86); pouf.position = pf[0]; add_child(pouf)
 
-	# REAL CC0 Round Coffee Table (top = 0.04 + 0.4896 * 1.15 = 0.603m) + Diya Lantern + Vase!
+	# REAL CC0 Round Coffee Table (top = 0.603m) + Diya Lantern + Vase
 	_place_gltf("res://assets/furniture/coffee_table_round_01/coffee_table_round_01_1k.gltf", Vector3(0.0, 0.04, -0.15), 0.0, 1.15, Vector3(1.15, 0.52, 1.15))
 	_place_gltf("res://assets/furniture/brass_diya_lantern/brass_diya_lantern_1k.gltf", Vector3(-0.22, 0.603, -0.15), 0.0, 1.0)
 	_place_gltf("res://assets/furniture/ceramic_vase_01/ceramic_vase_01_1k.gltf", Vector3(0.28, 0.603, -0.10), 0.0, 0.95)
 
-	# Side nightstands (top = 0.04 + 0.70 * 1.0 = 0.74m) + glowing table lamps
+	# Side nightstands (top = 0.74m) + glowing table lamps
 	_place_gltf("res://assets/bedroom/ClassicNightstand_01/ClassicNightstand_01_1k.gltf", Vector3(-2.45, 0.04, -2.5), 0.0, 1.0)
 	_place_gltf("res://assets/bedroom/ClassicNightstand_01/ClassicNightstand_01_1k.gltf", Vector3(2.45, 0.04, -2.5), 0.0, 1.0)
 	for sx in [-2.45, 2.45]:
@@ -299,52 +333,72 @@ func _build_living_room() -> void:
 		var sh := MeshInstance3D.new(); var sm := CylinderMesh.new(); sm.top_radius = 0.13; sm.bottom_radius = 0.21; sm.height = 0.28
 		sh.mesh = sm; sh.material_override = _mat_gold_glow; sh.position = Vector3(sx, 1.00, -2.5); add_child(sh)
 
-	# REAL CC0 Modern Ceiling Designer Lamp hanging cleanly above lounge (AABB y: 0.22..1.17)
-	_place_gltf("res://assets/furniture/modern_ceiling_lamp_01/modern_ceiling_lamp_01_1k.gltf", Vector3(0.0, 2.98, 0.2), 0.0, 1.0)
+	# Overhead broadcast circular cove ring & studio lighting truss (y=4.0m, high & clear of camera!)
+	var cove := MeshInstance3D.new(); var cvm := TorusMesh.new(); cvm.inner_radius = 2.65; cvm.outer_radius = 2.82
+	cove.mesh = cvm; cove.material_override = _mat_gold_glow; cove.position = Vector3(0.0, 4.02, 0.1); add_child(cove)
+	_box(Vector3(0.0, 4.18, 0.1), Vector3(11.5, 0.14, 0.20), _mat_dark, false)
+	_box(Vector3(-4.5, 4.18, -3.0), Vector3(0.18, 0.14, 6.4), _mat_dark, false)
+	_box(Vector3(4.5, 4.18, -3.0), Vector3(0.18, 0.14, 6.4), _mat_dark, false)
+	# REAL CC0 Modern Ceiling Designer Lamp hanging cleanly above lounge
+	_place_gltf("res://assets/furniture/modern_ceiling_lamp_01/modern_ceiling_lamp_01_1k.gltf", Vector3(0.0, 3.08, 0.2), 0.0, 1.0)
 
-	# Broadcast TV Wall + Wall Clock + Kerala Backwater Paintings
-	_box(Vector3(0, 1.38, -5.85), Vector3(4.3, 2.15, 0.16), _mat_dark)
-	_box(Vector3(0, 1.38, -5.74), Vector3(4.0, 1.85, 0.06), _make_mat(Color(0.08, 0.38, 0.42), 0.18), false)
-	_sign_label(Vector3(0, 1.40, -5.66), "കണ്ണാടി വീട്", 0.0, Color(1, 0.86, 0.42), 0.0085)
-	_place_gltf("res://assets/furniture/wall_clock/wall_clock_1k.gltf", Vector3(0.0, 2.66, -5.73), 0.0, 1.25)
-	_add_wall_art(Vector3(-4.2, 1.5, -5.78), 0.0, 0.95)
-	_add_wall_art(Vector3(4.2, 1.5, -5.78), 0.0, 0.95)
+	# Feature Broadcast TV Wall with warm slatted wood surround + Wall Clock + Paintings
+	_box(Vector3(0, 1.85, -5.92), Vector3(10.8, 3.62, 0.18), _mat_wall_accent)
+	for wx in [-4.8, -3.6, 3.6, 4.8]:
+		_box(Vector3(wx, 1.85, -5.80), Vector3(0.16, 3.4, 0.08), _mat_teak, false)
+	_box(Vector3(0, 1.48, -5.78), Vector3(4.5, 2.25, 0.14), _mat_dark)
+	_box(Vector3(0, 1.48, -5.69), Vector3(4.18, 1.94, 0.05), _make_mat(Color(0.07, 0.36, 0.40), 0.18), false)
+	_sign_label(Vector3(0, 1.50, -5.62), "കണ്ണാടി വീട്", 0.0, Color(1, 0.86, 0.42), 0.0085)
+	_place_gltf("res://assets/furniture/wall_clock/wall_clock_1k.gltf", Vector3(0.0, 2.95, -5.68), 0.0, 1.25)
+	_add_wall_art(Vector3(-4.2, 1.55, -5.76), 0.0, 0.95)
+	_add_wall_art(Vector3(4.2, 1.55, -5.76), 0.0, 0.95)
 
-	# REAL CC0 Indoor Potted Plants (real heights: plant_01=1.35m, plant_02=0.84m)
+	# REAL CC0 Indoor Potted Plants
 	_place_gltf("res://assets/garden/potted_plant_01/potted_plant_01_1k.gltf", Vector3(-5.8, 0.04, -4.4), 25.0, 1.15)
 	_place_gltf("res://assets/garden/potted_plant_01/potted_plant_01_1k.gltf", Vector3(5.8, 0.04, -4.4), -35.0, 1.15)
 	_place_gltf("res://assets/garden/potted_plant_02/potted_plant_02_1k.gltf", Vector3(-6.1, 0.04, 4.2), 15.0, 1.10)
 	_place_gltf("res://assets/garden/potted_plant_02/potted_plant_02_1k.gltf", Vector3(6.1, 0.04, 4.2), -20.0, 1.10)
 
 	_add_station("clean_living", Vector3(3.8, 0, 2.8), "വീട് വൃത്തിയാക്കൂ (ശുചിത്വം +20)", "clean")
-	_sign_label(Vector3(0, 3.08, -5.6), "സ്വീകരണ മുറി", 0.0, Color(0.95, 0.96, 0.98), 0.006)
+	_sign_label(Vector3(0, 3.28, -5.68), "സ്വീകരണ മുറി", 0.0, Color(0.95, 0.96, 0.98), 0.0052)
 
 func _build_kitchen() -> void:
-	var mat_cab := _make_mat(Color(0.84, 0.78, 0.68), 0.56)
+	var mat_cab := _make_mat(Color(0.20, 0.30, 0.24), 0.52) # Moody sage green cabinets matching moodboard!
 	var mat_steel := _make_mat(Color(0.76, 0.79, 0.82), 0.22, 0.86)
 	_box(Vector3(-15.5, 0.46, -4.9), Vector3(8.0, 0.92, 1.0), mat_cab)
 	_box(Vector3(-15.5, 0.94, -4.9), Vector3(8.2, 0.08, 1.12), _mat_granite)
 	_box(Vector3(-19.2, 0.46, 0.0), Vector3(1.0, 0.92, 8.8), mat_cab)
 	_box(Vector3(-19.2, 0.94, 0.0), Vector3(1.12, 0.08, 9.0), _mat_granite)
-	# REAL CC0 Kitchen Props on Granite Counter (top = 0.94 + 0.04 = 0.98m)!
+	# Central Modern Kitchen Island + 3 Bar Stools (matching house_moodboard_generated.png!)
+	_box(Vector3(-15.0, 0.46, -1.2), Vector3(3.4, 0.92, 1.2), _make_mat(Color(0.26, 0.24, 0.22), 0.62))
+	_box(Vector3(-15.0, 0.94, -1.2), Vector3(3.6, 0.08, 1.35), _mat_granite)
+	for sx in [-16.0, -15.0, -14.0]:
+		_box(Vector3(sx, 0.34, -0.25), Vector3(0.42, 0.68, 0.42), _mat_dark)
+		_box(Vector3(sx, 0.70, -0.25), Vector3(0.46, 0.07, 0.46), _make_mat(Color(0.14, 0.42, 0.38), 0.75), false)
+		# Warm pendant lights hanging cleanly above island
+		_box(Vector3(sx, 3.25, -1.2), Vector3(0.03, 1.2, 0.03), _mat_dark, false)
+		var pd := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.08; pm.bottom_radius = 0.24; pm.height = 0.22
+		pd.mesh = pm; pd.material_override = _mat_gold_glow; pd.position = Vector3(sx, 2.60, -1.2); add_child(pd)
+	# REAL CC0 Kitchen Props on Granite Counter (top = 0.98m)
 	_place_gltf("res://assets/kitchen/brass_pot_01/brass_pot_01_1k.gltf", Vector3(-15.0, 0.98, -4.9), 0.0, 1.15)
 	_place_gltf("res://assets/kitchen/vintage_electric_kettle/vintage_electric_kettle_1k.gltf", Vector3(-16.4, 0.98, -4.9), 30.0, 1.15)
 	_place_gltf("res://assets/kitchen/wooden_bowl_01/wooden_bowl_01_1k.gltf", Vector3(-19.1, 0.98, -1.2), 0.0, 1.15)
-	# Tall Refrigerator & Wall-Mounted Upper Cabinets (flush on west wall!)
+	_place_gltf("res://assets/kitchen/wooden_bowl_01/wooden_bowl_01_1k.gltf", Vector3(-15.0, 0.98, -1.2), 18.0, 0.95)
+	# Tall Stainless Refrigerator & Upper Cabinets
 	_box(Vector3(-11.6, 1.05, -4.9), Vector3(1.15, 2.1, 0.95), mat_steel)
-	_box(Vector3(-19.8, 2.05, -0.2), Vector3(0.48, 0.75, 6.2), mat_cab, false)
-	_sign_label(Vector3(-15.0, 2.75, -5.5), "അടുക്കള", 0.0, Color(0.98, 0.82, 0.42), 0.0065)
-	_add_station("kitchen_eat", Vector3(-14.5, 0, -2.5), "ഭക്ഷണം കഴിക്കൂ (വിശപ്പ് +35)", "eat")
+	_box(Vector3(-19.8, 2.15, -0.2), Vector3(0.48, 0.78, 6.2), mat_cab, false)
+	_sign_label(Vector3(-15.0, 3.05, -5.6), "അടുക്കള", 0.0, Color(0.98, 0.82, 0.42), 0.0055)
+	_add_station("kitchen_eat", Vector3(-14.5, 0, -2.6), "ഭക്ഷണം കഴിക്കൂ (വിശപ്പ് +35)", "eat")
 	_add_station("kitchen_drink", Vector3(-17.2, 0, 1.4), "വെള്ളം കുടിക്കൂ (ഊർജ്ജം +15)", "drink")
 
 func _build_dining() -> void:
-	# REAL CC0 Solid Wood Dining Table (real size 2.26x0.88x1.39, top = 0.04+0.873=0.913m) & 6 Chairs facing inward!
+	# REAL CC0 Solid Wood Dining Table & 6 Chairs facing inward!
 	_place_gltf("res://assets/furniture/dining_table/dining_table_1k.gltf", Vector3(-15.0, 0.04, 12.0), 0.0, 1.0, Vector3(2.3, 0.88, 1.4))
 	for cx in [-15.8, -15.0, -14.2]:
 		_place_gltf("res://assets/furniture/dining_chair_02/dining_chair_02_1k.gltf", Vector3(cx, 0.04, 10.95), 180.0, 1.0)
 		_place_gltf("res://assets/furniture/dining_chair_02/dining_chair_02_1k.gltf", Vector3(cx, 0.04, 13.05), 0.0, 1.0)
 	_place_gltf("res://assets/kitchen/wooden_bowl_01/wooden_bowl_01_1k.gltf", Vector3(-15.0, 0.913, 12.0), 0.0, 1.15)
-	_sign_label(Vector3(-15.0, 2.55, 7.6), "ഭക്ഷണശാല", 0.0, Color(0.98, 0.82, 0.42), 0.006)
+	_sign_label(Vector3(-15.0, 2.75, 7.2), "ഭക്ഷണശാല", 0.0, Color(0.98, 0.82, 0.42), 0.0052)
 
 func _add_bed(pos: Vector3, blanket_col: Color) -> void:
 	_box(pos + Vector3(0, 0.22, 0), Vector3(1.5, 0.44, 2.4), _mat_teak)
@@ -353,27 +407,36 @@ func _add_bed(pos: Vector3, blanket_col: Color) -> void:
 	_box(pos + Vector3(0, 0.64, -0.82), Vector3(0.95, 0.16, 0.46), _make_mat(Color(0.97, 0.96, 0.93), 0.92), false)
 	_box(pos + Vector3(0, 0.65, -1.2), Vector3(1.56, 0.95, 0.12), _mat_dark, false)
 
+func _add_colorful_lockers(base_pos: Vector3, rot_y: bool = false) -> void:
+	# Iconic reality-show colorful contestant lockers from house_moodboard_generated.png!
+	var cols := [Color(0.76, 0.18, 0.20), Color(0.14, 0.36, 0.68), Color(0.88, 0.68, 0.14), Color(0.16, 0.56, 0.32), Color(0.14, 0.54, 0.58)]
+	for i in range(cols.size()):
+		var off := Vector3(0, 1.15, float(i) * 0.62) if rot_y else Vector3(float(i) * 0.62, 1.15, 0)
+		var sz := Vector3(0.62, 2.25, 0.58) if rot_y else Vector3(0.58, 2.25, 0.62)
+		_box(base_pos + off, sz, _make_mat(cols[i], 0.48, 0.22))
+
 func _build_bedroom_a() -> void:
 	_add_bed(Vector3(-17.8, 0, -14.8), Color(0.18, 0.42, 0.56))
 	_add_bed(Vector3(-14.8, 0, -14.8), Color(0.64, 0.25, 0.31))
 	_add_bed(Vector3(-11.8, 0, -14.8), Color(0.22, 0.48, 0.34))
 	_add_bed(Vector3(-9.6, 0, -14.8), Color(0.72, 0.50, 0.20))
+	_add_colorful_lockers(Vector3(-19.55, 0.0, -12.4), true)
 	_place_gltf("res://assets/bedroom/ClassicNightstand_01/ClassicNightstand_01_1k.gltf", Vector3(-16.3, 0.04, -15.6), 0.0, 1.0)
 	_place_gltf("res://assets/garden/potted_plant_02/potted_plant_02_1k.gltf", Vector3(-19.2, 0.04, -8.5), 0.0, 1.2)
-	_box(Vector3(-19.4, 1.1, -10.8), Vector3(0.9, 2.2, 2.6), _make_mat(Color(0.36, 0.23, 0.14), 0.55))
-	_add_wall_art(Vector3(-14.0, 1.75, -16.95), 0.0, 0.9)
-	_sign_label(Vector3(-14.0, 2.8, -16.8), "കിടപ്പുമുറി A", 0.0, Color(0.98, 0.82, 0.42), 0.0062)
+	_add_wall_art(Vector3(-14.0, 1.95, -16.95), 0.0, 0.9)
+	_sign_label(Vector3(-14.0, 3.35, -16.8), "കിടപ്പുമുറി A", 0.0, Color(0.98, 0.82, 0.42), 0.0055)
 	_add_station("bed_rest_a", Vector3(-14.0, 0, -11.5), "വിശ്രമിക്കൂ (ഊർജ്ജം +40)", "sleep")
 
 func _build_bedroom_b() -> void:
 	_add_bed(Vector3(-5.8, 0, -14.8), Color(0.44, 0.26, 0.56))
 	_add_bed(Vector3(-2.6, 0, -14.8), Color(0.14, 0.52, 0.48))
 	_add_bed(Vector3(0.8, 0, -14.8), Color(0.72, 0.34, 0.22))
+	_add_colorful_lockers(Vector3(-0.2, 0.0, -7.55), false)
 	_place_gltf("res://assets/bedroom/ClassicNightstand_01/ClassicNightstand_01_1k.gltf", Vector3(-4.2, 0.04, -15.6), 0.0, 1.0)
 	_box(Vector3(-2.0, 0.42, -9.5), Vector3(2.2, 0.8, 0.65), _mat_teak)
 	_box(Vector3(-2.0, 1.25, -9.2), Vector3(1.6, 0.9, 0.06), _make_mat(Color(0.82, 0.90, 0.95), 0.08, 0.78), false)
-	_add_wall_art(Vector3(-2.0, 1.75, -16.95), 0.0, 0.9)
-	_sign_label(Vector3(-2.0, 2.8, -16.8), "കിടപ്പുമുറി B", 0.0, Color(0.98, 0.82, 0.42), 0.0062)
+	_add_wall_art(Vector3(-2.0, 1.95, -16.95), 0.0, 0.9)
+	_sign_label(Vector3(-2.0, 3.35, -16.8), "കിടപ്പുമുറി B", 0.0, Color(0.98, 0.82, 0.42), 0.0055)
 
 func _build_bathroom() -> void:
 	_box(Vector3(6.2, 1.1, -14.8), Vector3(0.1, 2.2, 2.2), _mat_glass)
@@ -381,26 +444,44 @@ func _build_bathroom() -> void:
 	_box(Vector3(8.0, 0.46, -15.8), Vector3(3.4, 0.92, 0.85), _make_mat(Color(0.92, 0.95, 0.96), 0.30))
 	_box(Vector3(8.0, 1.45, -16.25), Vector3(3.0, 1.0, 0.06), _make_mat(Color(0.80, 0.90, 0.95), 0.06, 0.86), false)
 	_box(Vector3(8.0, 1.45, -16.29), Vector3(3.15, 1.12, 0.04), _mat_gold, false)
-	_sign_label(Vector3(8.0, 2.8, -16.8), "കുളിമുറി", 0.0, Color(0.45, 0.92, 0.92), 0.0062)
+	_sign_label(Vector3(8.0, 3.35, -16.8), "കുളിമുറി", 0.0, Color(0.45, 0.92, 0.92), 0.0055)
 	_add_station("bathroom_use", Vector3(8.0, 0, -12.2), "ശുചിത്വം നേടൂ (ശുചിത്വം +45)", "shower")
 
 func _build_confession_room() -> void:
-	var torus := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 1.00; tm.outer_radius = 1.13
-	torus.mesh = tm; torus.material_override = _mat_gold_glow; torus.position = Vector3(16.0, 1.32, -15.6); torus.rotation_degrees = Vector3(90, 0, 0)
+	# Dramatic arched golden rim alcove matching house_moodboard_generated.png!
+	_box(Vector3(16.0, 2.0, -16.55), Vector3(6.6, 3.9, 0.24), _make_mat(Color(0.08, 0.09, 0.13), 0.86), false)
+	for sx in [13.2, 13.8, 18.2, 18.8]:
+		_box(Vector3(sx, 2.0, -16.38), Vector3(0.14, 3.8, 0.12), _mat_teak, false)
+		_box(Vector3(sx + (0.10 if sx < 16.0 else -0.10), 2.0, -16.36), Vector3(0.05, 3.5, 0.06), _mat_gold_glow, false)
+	var torus := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 1.48; tm.outer_radius = 1.62
+	torus.mesh = tm; torus.material_override = _mat_gold_glow; torus.position = Vector3(16.0, 1.72, -16.22); torus.rotation_degrees = Vector3(90, 0, 0)
 	add_child(torus)
-	# REAL CC0 Plush Armchair + Real Studio Camera on Tripod!
+	# Round rug under hero armchair
+	var rmesh := MeshInstance3D.new(); var rm := CylinderMesh.new(); rm.top_radius = 1.6; rm.bottom_radius = 1.6; rm.height = 0.025
+	rmesh.mesh = rm; rmesh.material_override = _make_mat(Color(0.42, 0.12, 0.16), 0.90); rmesh.position = Vector3(16.0, 0.045, -14.4); add_child(rmesh)
+	# REAL CC0 Plush Armchair + Plants + Studio Camera on Tripod!
 	_place_gltf("res://assets/furniture/ArmChair_01/ArmChair_01_1k.gltf", Vector3(16.0, 0.04, -14.4), 0.0, 1.05, Vector3(0.95, 1.0, 0.9))
+	_place_gltf("res://assets/garden/potted_plant_02/potted_plant_02_1k.gltf", Vector3(13.9, 0.04, -15.4), 20.0, 1.1)
+	_place_gltf("res://assets/garden/potted_plant_02/potted_plant_02_1k.gltf", Vector3(18.1, 0.04, -15.4), -20.0, 1.1)
 	_box(Vector3(16.0, 0.56, -10.2), Vector3(0.08, 1.12, 0.08), _mat_dark, false)
 	_place_gltf("res://assets/cameras/Camera_01/Camera_01_1k.gltf", Vector3(16.0, 1.12, -10.2), 180.0, 2.6)
-	_sign_label(Vector3(16.0, 3.05, -16.6), "കൺഫെഷൻ മുറി", 0.0, Color(0.98, 0.82, 0.42), 0.0062)
+	_sign_label(Vector3(16.0, 3.55, -16.2), "കൺഫെഷൻ മുറി", 0.0, Color(0.98, 0.82, 0.42), 0.0055)
 	_add_station("confession_use", Vector3(16.0, 0, -11.5), "കൺഫെഷൻ മുറിയിൽ സംസാരിക്കൂ", "confess")
 
 func _build_activity_area() -> void:
+	# Circular green-turf Task Arena with raised podium & red/blue modular blocks (from moodboard!)
+	_box(Vector3(15.0, 0.03, 0.0), Vector3(9.4, 0.03, 11.4), _mat_grass, false)
+	var podium := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 1.65; pm.bottom_radius = 1.80; pm.height = 0.24; pm.radial_segments = 24
+	podium.mesh = pm; podium.material_override = _mat_wall_accent; podium.position = Vector3(15.0, 0.12, 0.2); add_child(podium)
+	var ptrim := MeshInstance3D.new(); var ptm := TorusMesh.new(); ptm.inner_radius = 1.62; ptm.outer_radius = 1.72
+	ptrim.mesh = ptm; ptrim.material_override = _mat_teal_glow; ptrim.position = Vector3(15.0, 0.25, 0.2); add_child(ptrim)
 	_box(Vector3(15.0, 0.55, -4.4), Vector3(2.8, 1.1, 0.9), _mat_wall_accent)
 	_box(Vector3(15.0, 1.15, -4.4), Vector3(2.9, 0.1, 1.0), _mat_teal_glow, false)
-	_box(Vector3(17.8, 0.32, 2.8), Vector3(0.75, 0.55, 2.0), _mat_dark)
-	_box(Vector3(12.2, 0.28, 3.6), Vector3(1.4, 0.22, 0.45), _make_mat(Color(0.84, 0.32, 0.20), 0.6))
-	_sign_label(Vector3(15.0, 2.75, -5.5), "പ്രവർത്തന വേദി", 0.0, Color(0.32, 0.95, 0.92), 0.0062)
+	_box(Vector3(17.8, 0.32, 2.8), Vector3(0.85, 0.55, 2.2), _make_mat(Color(0.14, 0.38, 0.78), 0.58))
+	_box(Vector3(12.2, 0.28, 3.6), Vector3(1.6, 0.28, 0.58), _make_mat(Color(0.84, 0.22, 0.18), 0.58))
+	_box(Vector3(12.4, 0.24, -1.6), Vector3(1.1, 0.44, 0.9), _make_mat(Color(0.84, 0.22, 0.18), 0.58))
+	_box(Vector3(17.6, 0.24, -1.6), Vector3(1.1, 0.44, 0.9), _make_mat(Color(0.14, 0.38, 0.78), 0.58))
+	_sign_label(Vector3(15.0, 3.05, -5.6), "പ്രവർത്തന വേദി", 0.0, Color(0.32, 0.95, 0.92), 0.0055)
 	_add_station("task_start", Vector3(15.0, 0, -1.5), "ഇന്നത്തെ ചുമതല തുടങ്ങൂ!", "task")
 	_add_station("gym_exercise", Vector3(16.2, 0, 2.8), "വ്യായാമം ചെയ്യൂ (ഊർജ്ജം -10, സമ്മർദ്ദം -20)", "exercise")
 

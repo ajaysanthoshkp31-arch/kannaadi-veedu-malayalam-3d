@@ -28,6 +28,16 @@ var _pause_panel: PanelContainer
 var _active_target_npc: NPCController = null
 var _active_station: Dictionary = {}
 var _confess_panel: PanelContainer
+var _radar: MiniMapRadar
+var _btn_cam: Button
+var _show_all_names: bool = false
+var _task_talk_done: bool = false
+var _task_conflict_seen: bool = false
+var _chk_talk: Label
+var _chk_event: Label
+var _chk_harmony: Label
+var _prev_cam_mode: int = 0
+var _radar_accum: float = 0.0
 
 func _ready() -> void:
 	if not GameState.season_started:
@@ -67,21 +77,44 @@ func _ready() -> void:
 	_show_toast("കണ്ണാടി വീട്ടിലേക്ക് സ്വാഗതം!", "മത്സരാർത്ഥികളോട് സംസാരിക്കൂ, സഖ്യങ്ങളുണ്ടാക്കൂ, 10 ദിവസം അതിജീവിക്കൂ!")
 
 func _spawn_npcs() -> void:
-	var rooms := ["living_room", "kitchen", "dining", "bedroom_a", "bedroom_b", "garden", "pool", "activity_area", "bathroom", "confession_room"]
+	# Scenario 1 (SCENARIO_DESIGN.md): 4 distinct contestants staged live in the lounge
+	# (2 talking face-to-face near sofa, 1 listening nearby, 1 entering from kitchen side).
+	var lounge_stage := [
+		[Vector3(-1.35, 0.05, -0.75), Vector3(1.1, 0.05, -0.75), "talk"],
+		[Vector3(1.15, 0.05, -0.75), Vector3(-1.3, 0.05, -0.75), "listen"],
+		[Vector3(1.95, 0.05, 0.95), Vector3(-0.6, 0.05, -0.7), "idle"],
+		[Vector3(-4.2, 0.05, 1.35), Vector3(0.0, 0.05, -0.4), "walk_slow"],
+	]
+	var rooms := ["kitchen", "dining", "bedroom_a", "bedroom_b", "garden", "pool", "activity_area", "bathroom", "confession_room"]
 	var idx: int = 0
 	for p in ContestantRegistry.get_all_contestants():
 		var cid: String = String(p["id"])
 		if cid == GameState.PLAYER_ID or not GameState.is_active(cid):
 			continue
-		var room: String = rooms[idx % rooms.size()]
-		var wp: Vector3 = HouseBuilder.get_room_waypoint(room, idx)
-		# Spread cleanly so nobody overlaps on spawn
-		var ang: float = float(idx) * 2.1
-		wp += Vector3(cos(ang) * 0.75, 0.05, sin(ang) * 0.75)
+		var room: String = "living_room" if idx < 4 else rooms[(idx - 4) % rooms.size()]
+		var wp: Vector3
+		if idx < 4:
+			wp = lounge_stage[idx][0]
+		else:
+			wp = HouseBuilder.get_room_waypoint(room, idx)
+			var ang: float = float(idx) * 2.1
+			wp += Vector3(cos(ang) * 0.75, 0.05, sin(ang) * 0.75)
 		var npc := NPCController.new()
 		add_child(npc)
 		npc.setup(cid, p, wp, idx)
 		npc.current_room = room
+		if idx < 4:
+			var vroot := npc.visual_bundle.get("root") as Node3D
+			var face: Vector3 = lounge_stage[idx][1]
+			if vroot:
+				var d: Vector3 = face - wp
+				vroot.rotation.y = atan2(-d.x, -d.z)
+			if npc.animator:
+				npc.animator.set_state(String(lounge_stage[idx][2]), 0.0)
+				npc.animator.set_look_target(face + Vector3(0, 1.54, 0), true)
+			npc.target_pos = wp if idx < 3 else Vector3(-2.1, 0.05, 1.1)
+			npc.current_idle_anim = String(lounge_stage[idx][2])
+			npc._decision_timer = 18.0 + float(idx) * 3.0
 		_npcs[cid] = npc
 		idx += 1
 
@@ -201,6 +234,63 @@ func _build_hud_and_overlays() -> void:
 	_lbl_event.add_theme_constant_override("outline_size", 4)
 	_ui_root.add_child(_lbl_event)
 
+	# v5.0 TODAY'S TASKS CHECKLIST (compact top-left, inspired by target_gameplay_visual_generated.png)
+	var todo_panel := PanelContainer.new()
+	todo_panel.name = "TodayTasksCard"
+	todo_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	todo_panel.offset_left = 14; todo_panel.offset_top = 114; todo_panel.offset_right = 278; todo_panel.offset_bottom = 228
+	todo_panel.add_theme_stylebox_override("panel", UITheme.make_stylebox(Color(0.05, 0.065, 0.11, 0.78), Color(0.96, 0.72, 0.26, 0.35), 10, 1, 10))
+	_ui_root.add_child(todo_panel)
+	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", 3)
+	todo_panel.add_child(tv)
+	var th := Label.new(); th.text = "★ ഇന്നത്തെ ലക്ഷ്യങ്ങൾ"
+	th.add_theme_font_override("font", UITheme.get_font_bold())
+	th.add_theme_font_size_override("font_size", 13)
+	th.add_theme_color_override("font_color", UITheme.COL_GOLD)
+	tv.add_child(th)
+	_chk_talk = Label.new(); _chk_talk.add_theme_font_size_override("font_size", 12); tv.add_child(_chk_talk)
+	_chk_event = Label.new(); _chk_event.add_theme_font_size_override("font_size", 12); tv.add_child(_chk_event)
+	_chk_harmony = Label.new(); _chk_harmony.add_theme_font_size_override("font_size", 12); tv.add_child(_chk_harmony)
+	_refresh_checklist_ui()
+
+	# v5.0 TOP-RIGHT MINI-MAP RADAR + DIRECTOR CAMERA & NAMEPLATE TOGGLE
+	_radar = MiniMapRadar.new()
+	_radar.name = "MiniMapRadar"
+	_radar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_radar.offset_left = -140; _radar.offset_top = 88; _radar.offset_right = -14; _radar.offset_bottom = 214
+	_ui_root.add_child(_radar)
+
+	var cam_vb := VBoxContainer.new()
+	cam_vb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	cam_vb.offset_left = -152; cam_vb.offset_top = 220; cam_vb.offset_right = -14; cam_vb.offset_bottom = 294
+	cam_vb.add_theme_constant_override("separation", 5)
+	_ui_root.add_child(cam_vb)
+
+	_btn_cam = Button.new()
+	_btn_cam.text = "◉ തേർഡ്-പേഴ്സൺ"
+	_btn_cam.custom_minimum_size = Vector2(138, 32)
+	_btn_cam.add_theme_font_size_override("font_size", 11)
+	_btn_cam.pressed.connect(func():
+		AudioManager.play_sfx("click")
+		var focus: Node3D = _active_target_npc if _active_target_npc else _find_nearest_npc(8.0)
+		_camera_rig.cycle_director_mode(focus)
+		_btn_cam.text = "◉ " + _camera_rig.get_director_label_ml()
+		_show_toast("ടി.വി ക്യാമറ", _camera_rig.get_director_label_ml())
+	)
+	cam_vb.add_child(_btn_cam)
+
+	var btn_names := Button.new()
+	btn_names.text = "പേരുകൾ: സമീപത്ത്"
+	btn_names.toggle_mode = true
+	btn_names.custom_minimum_size = Vector2(138, 30)
+	btn_names.add_theme_font_size_override("font_size", 11)
+	btn_names.toggled.connect(func(on: bool):
+		_show_all_names = on
+		btn_names.text = "പേരുകൾ: എല്ലാം" if on else "പേരുകൾ: സമീപത്ത്"
+		_update_nameplate_visibility()
+	)
+	cam_vb.add_child(btn_names)
+
 	# BOTTOM-LEFT VIRTUAL JOYSTICK
 	var joy := TouchJoystick.new()
 	joy.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -297,12 +387,15 @@ func _build_hud_and_overlays() -> void:
 	# OVERLAYS
 	_dialogue = DialogueOverlay.new()
 	_dialogue.npc_reacted.connect(func(nid: String, anim_name: String):
+		_task_talk_done = true
 		if _npcs.has(nid):
 			(_npcs[nid] as NPCController).trigger_reaction_anim(anim_name, 2.8)
 		if anim_name == "hug":
 			_player.play_action_anim("hug", 2.0)
-		elif anim_name == "argue" and _camera_rig:
-			_camera_rig.add_trauma(0.32)
+		elif anim_name == "argue":
+			_task_conflict_seen = true
+			if _camera_rig: _camera_rig.add_trauma(0.32)
+		_refresh_checklist_ui()
 	)
 	_dialogue.speech_started.connect(func(nid: String, text_ml: String):
 		if _npcs.has(nid):
@@ -354,6 +447,16 @@ func _process(delta: float) -> void:
 		return
 
 	_scan_nearby_interactables()
+	_update_nameplate_visibility()
+	_radar_accum += delta
+	if _radar and _radar_accum >= 0.1:
+		_radar_accum = 0.0
+		var dots: Array = []
+		for cid in _npcs.keys():
+			var npc: NPCController = _npcs[cid]
+			if npc.visible and GameState.is_active(cid):
+				dots.append(Vector2(npc.global_position.x, npc.global_position.z))
+		_radar.update_radar(_player.global_position, _camera_rig.get_yaw_rad(), dots, GameState.current_location_ml)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and _btn_interact.visible and not GameState.active_dialog_open and not GameState.paused:
@@ -491,15 +594,18 @@ func _open_confession_room() -> void:
 	if _confess_panel:
 		_confess_panel.queue_free()
 	GameState.active_dialog_open = true
+	if _camera_rig:
+		_prev_cam_mode = _camera_rig.director_mode
+		_camera_rig.set_director_mode(ThirdPersonCamera.DirectorMode.CONFESSION)
 	var p := PanelContainer.new()
-	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	p.offset_left = -310; p.offset_top = -170; p.offset_right = 310; p.offset_bottom = 170
-	p.add_theme_stylebox_override("panel", UITheme.make_stylebox(UITheme.COL_BG_DARK, UITheme.COL_GOLD, 16, 2, 22))
+	p.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	p.offset_left = 180; p.offset_top = -230; p.offset_right = -180; p.offset_bottom = -28
+	p.add_theme_stylebox_override("panel", UITheme.make_stylebox(Color(0.05, 0.06, 0.11, 0.92), UITheme.COL_GOLD, 16, 2, 18))
 	_ui_root.add_child(p)
 	_confess_panel = p
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
+	vb.add_theme_constant_override("separation", 8)
 	p.add_child(vb)
 	var h := Label.new()
 	h.text = "കൺഫെഷൻ മുറി — സ്വകാര്യ സംസാരം"
@@ -511,19 +617,58 @@ func _open_confession_room() -> void:
 	var txt := Label.new()
 	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var allies := RelationshipSystem.get_allies(GameState.PLAYER_ID)
-	txt.text = "കണ്ണാടി വീട് നിങ്ങളോട് സംസാരിക്കുന്നു…\n\nദിവസം %d/10 • വീട്ടിൽ ബാക്കിയുള്ളവർ: %d പേർ\nനിങ്ങളുടെ സഖ്യകക്ഷികൾ: %d പേർ\nടാസ്ക് വിജയങ്ങൾ: %d\n\nമനസ്സ് ശാന്തമാക്കി അടുത്ത തന്ത്രം ആലോചിക്കൂ!" % [
-		SeasonManager.current_day, GameState.get_active_ids().size(), allies.size(), GameState.get_task_wins(GameState.PLAYER_ID)
+	var mem_line := "ഇതുവരെ വലിയ തർക്കങ്ങളോ സഖ്യങ്ങളോ രേഖപ്പെടുത്തിയിട്ടില്ല."
+	var rec_mems: Array[String] = MemorySystem.get_recent_ml_summary(GameState.PLAYER_ID, 1)
+	if not rec_mems.is_empty() and String(rec_mems[0]).strip_edges() != "":
+		mem_line = "ഓർമ്മയിലെ അവസാന സംഭവം: " + String(rec_mems[0])
+	txt.text = "ദിവസം %d/10 • വീട്ടിൽ ബാക്കിയുള്ളവർ: %d • സഖ്യകക്ഷികൾ: %d • ടാസ്ക് വിജയങ്ങൾ: %d\n%s" % [
+		SeasonManager.current_day, GameState.get_active_ids().size(), allies.size(), GameState.get_task_wins(GameState.PLAYER_ID), mem_line
 	]
+	txt.add_theme_font_size_override("font_size", 14)
+	txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(txt)
 	var btn := Button.new()
 	btn.text = "പുറത്തേക്ക് ഇറങ്ങൂ"
 	UITheme.style_primary_button(btn)
 	btn.pressed.connect(func():
 		GameState.adjust_player_need("stress", -18.0)
+		if _camera_rig:
+			_camera_rig.set_director_mode(_prev_cam_mode)
+			if _btn_cam: _btn_cam.text = "◉ " + _camera_rig.get_director_label_ml()
 		p.queue_free(); _confess_panel = null
 		GameState.active_dialog_open = false
 	)
 	vb.add_child(btn)
+
+func _find_nearest_npc(max_d: float) -> NPCController:
+	var best: NPCController = null
+	var bd: float = max_d
+	if not _player: return null
+	var ppos := _player.global_position
+	for cid in _npcs.keys():
+		var npc: NPCController = _npcs[cid]
+		if not npc.visible or not GameState.is_active(cid): continue
+		var d := ppos.distance_to(npc.global_position)
+		if d < bd:
+			bd = d; best = npc
+	return best
+
+func _update_nameplate_visibility() -> void:
+	var nearest := _find_nearest_npc(4.8)
+	for cid in _npcs.keys():
+		var npc: NPCController = _npcs[cid]
+		if npc.name_label:
+			npc.name_label.visible = _show_all_names or (npc == nearest)
+
+func _refresh_checklist_ui() -> void:
+	if not _chk_talk: return
+	var ev_done: bool = SeasonManager.is_event_completed() or SeasonManager.is_task_completed()
+	_chk_talk.text = ("☑ " if _task_talk_done else "☐ ") + "ഒരു മത്സരാർത്ഥിയോട് സംസാരിക്കൂ"
+	_chk_event.text = ("☑ " if ev_done else "☐ ") + "ഇന്നത്തെ ചുമതല/വോട്ട്"
+	_chk_harmony.text = ("☒ " if _task_conflict_seen else "☑ ") + "വഴക്കുകൾ ഒഴിവാക്കൂ"
+	_chk_talk.add_theme_color_override("font_color", UITheme.COL_GREEN if _task_talk_done else UITheme.COL_TEXT)
+	_chk_event.add_theme_color_override("font_color", UITheme.COL_GREEN if ev_done else UITheme.COL_TEXT)
+	_chk_harmony.add_theme_color_override("font_color", UITheme.COL_RED if _task_conflict_seen else UITheme.COL_GREEN)
 
 func _toggle_pause() -> void:
 	if _pause_panel:
@@ -616,6 +761,7 @@ func _refresh_day_event_btn() -> void:
 		"final_nomination": _btn_event.text = "🔥 അന്തിമ പോരാട്ടം"
 		"finale": _btn_event.text = "🏆 ഗ്രാൻഡ് ഫിനാലെ"
 		_: _btn_event.text = "🎮 പരിശീലന ടാസ്ക്"
+	_refresh_checklist_ui()
 
 func _update_needs(needs: Dictionary) -> void:
 	for k in _need_bars.keys():

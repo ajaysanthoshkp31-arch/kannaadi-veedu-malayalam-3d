@@ -1,4 +1,4 @@
-# Bug Report — കണ്ണാടി വീട് v4.1.0
+# Bug Report — കണ്ണാടി വീട് v5.0.0
 
 | ID | Severity | Subsystem | Description | Cause | Fix | Verified |
 |---|---|---|---|---|---|---|
@@ -9,6 +9,8 @@
 | KV-401 | **Critical (Runtime)** | `DialogueOverlay.gd` / `GameWorld.gd` | `SCRIPT ERROR: Invalid access to property or key 'speech_started'` broke `GameWorld._build_hud_and_overlays()` (caught by `performance-optimization/assets/frame_stats.gd`!) | Missing `signal speech_started` after parallel edit in v3.0 | Restored `signal speech_started(npc_id, text_ml)` + added live regression check in `test_v4_skills_audit_and_live_signals()` | Fixed & Verified (`GameWorld CLEAN!`, `407/407`) |
 | KV-402 | **High (UI)** | `DialogueOverlay.gd` | 7-column 14-button Malayalam grid overflowed right edge of 1280×720 screen and prevented dialogue text wrap (caught visually in `GameWorld_Dialogue_v4.png`!) | `columns = 7` + `left` column `300 px` | Switched to `columns = 5`, narrowed `left` to `236 px`, enabled `autowrap_mode` + `clip_text` | Fixed & Visually Verified (`GameWorld_Dialogue_v4b.png`) |
 | KV-411 | Low (AI/Anim) | `NPCBehaviorEngine.gd` | `"cook"` activity mapped to `"clean"` animation even though `HumanoidAnimator` supports `"cook"` | Hardcoded fallback in `match best_act` | Mapped `"cook"` → `anim = "cook"` + normalized 0..1 utility scoring & positive-only inertia hysteresis | Fixed & Verified (`432/432`) |
+| KV-501 | **High (Plugin)** | `addons/beehave` / `project.godot` | `register_tree` null-instance error + `No active debugger` headless log error when running Beehave trees | Autoloads missing in `project.godot` + missing `EngineDebugger.is_active()` guard | Registered `BeehaveGlobalMetrics` & `BeehaveGlobalDebugger` + enabled plugin + guarded `can_send_message()` | Fixed & Verified (`446/446`, zero errors) |
+| KV-502 | Medium (Visual/UI) | `HouseBuilder.gd` / `GameWorld.gd` | MainMenu showcase avatars stood inside new accent poufs; `🎥` emoji showed tofu box on `NotoSansMalayalam` | Pouf positions overlapped MainMenu spawn; emoji missing from font subset | Moved poufs to `±2.45, 2.25`, adjusted header sign height, replaced `🎥` with `◉` | Fixed & Visually Verified (`MainMenu_v5b.png`, `GameWorld_v5b.png`) |
 
 ## Known Non-Critical Notes
 - Physical mid-range Android GPU FPS (30–60 FPS target) must be measured on real Android hardware; VM uses software `llvmpipe` OpenGL3.

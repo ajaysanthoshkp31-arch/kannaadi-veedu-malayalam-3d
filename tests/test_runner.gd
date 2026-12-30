@@ -27,7 +27,8 @@ func _ready() -> void:
 		"test_v2_save_migration_v1_to_v2",
 		"test_v3_realistic_human_avatars",
 		"test_v4_skills_audit_and_live_signals",
-		"test_v41_utility_ai_hysteresis_and_safe_area"
+		"test_v41_utility_ai_hysteresis_and_safe_area",
+		"test_v5_upgrade_pack_beehave_director_and_radar"
 	]
 	for t in tests:
 		var ok = call(t)
@@ -397,7 +398,7 @@ func test_v4_skills_audit_and_live_signals() -> bool:
 	SaveManager.delete_save("future_test")
 
 	check(FileAccess.file_exists("res://.agents/skills/router/SKILL.md"), "GameDev router skill installed")
-	check(String(ProjectSettings.get_setting("application/config/version", "")) == "4.1.0", "project version set to 4.1.0")
+	check(String(ProjectSettings.get_setting("application/config/version", "")) == "5.0.0", "project version set to 5.0.0")
 	return true
 
 func test_v41_utility_ai_hysteresis_and_safe_area() -> bool:
@@ -466,3 +467,42 @@ func test_v41_utility_ai_hysteresis_and_safe_area() -> bool:
 	check(FileAccess.file_exists("res://CLAUDE.md"), "CLAUDE.md exists")
 	check(FileAccess.file_exists("res://GEMINI.md"), "GEMINI.md exists")
 	return true
+
+func test_v5_upgrade_pack_beehave_director_and_radar() -> bool:
+	# 1. Beehave v2.9.3 plugin files & MIT license installed
+	check(FileAccess.file_exists("res://addons/beehave/plugin.cfg"), "Beehave plugin.cfg installed")
+	check(FileAccess.file_exists("res://assets/licenses/third_party/BEEHAVE_MIT.txt"), "Beehave MIT license stored")
+	check(FileAccess.file_exists("res://UPGRADE_PACK_AUDIT_V5.md"), "UPGRADE_PACK_AUDIT_V5.md exists")
+
+	# 2. Live BeehaveTree ticks emergency need branch & utility branch cleanly on an NPC
+	GameState.reset_new_season()
+	var npc := NPCController.new()
+	add_child(npc)
+	npc.setup("c02", ContestantRegistry.get_contestant("c02"), Vector3(0, 0, 0), 0)
+	check(npc._bt != null and npc._bb != null, "BeehaveTree attached to NPCController")
+	npc.needs["hunger"] = 10.0
+	npc._bt.tick()
+	check(String(npc._bb.get_value("bt_state", "")) == "urgent_eat", "Beehave emergency hunger triggers urgent_eat")
+	check(npc.current_activity == "eat", "Beehave urgent_eat updates NPC current_activity")
+	npc.needs["hunger"] = 90.0; npc.needs["energy"] = 90.0; npc.needs["hygiene"] = 90.0
+	npc._bt.tick()
+	check(String(npc._bb.get_value("bt_state", "")) == "utility_ai", "Beehave calm NPC delegates to normalized utility_ai")
+	npc.queue_free()
+
+	# 3. Reality-TV Director Camera cycles through all 5 modes cleanly
+	var cam := ThirdPersonCamera.new()
+	var seen_modes: Dictionary = {}
+	for _i in range(5):
+		var m: int = cam.cycle_director_mode()
+		seen_modes[m] = cam.get_director_label_ml()
+		check(String(seen_modes[m]).length() > 3, "Director cam label valid for mode " + str(m))
+	check(seen_modes.size() == 5, "Director cam cycles through all 5 TV modes")
+	cam.free()
+
+	# 4. MiniMapRadar widget instantiates and updates safely
+	var radar := MiniMapRadar.new()
+	radar.update_radar(Vector3(1.0, 0.0, 2.0), 0.5, [Vector2(-1, -1), Vector2(3, 2)], "സ്വീകരണ മുറി")
+	check(radar.npc_dots.size() == 2, "MiniMapRadar tracks active NPC dots")
+	radar.free()
+	return true
+
